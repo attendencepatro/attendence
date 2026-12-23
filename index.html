@@ -247,15 +247,37 @@ function getRate(w, m) {
   return ch;
 }
 
+function fmtHM(dec) { const m = Math.round((dec || 0) * 60); return Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") + "m"; }
+
 function rAtt() {
-  const dt = document.getElementById("aDate").value, el = document.getElementById("aList");
+  const dt = document.getElementById("aDate").value, el = document.getElementById("aList"), m = dt.slice(0, 7);
   el.innerHTML = "";
   db.workers.filter(w => w.active).forEach(w => {
-    const r = db.attendance[dt + "_" + w.id] || { in: "", lOut: "", lIn: "", out: "", leave: false, leaveType: "" };
+    const rt = getRate(w, m);
+    const r = db.attendance[dt + "_" + w.id] || { in: "", lOut: "", lIn: "", out: "", visit: false, leave: false, leaveType: "" };
     const isL = !!r.leave && r.leaveType !== "rest";
     const isR = !!r.leave && r.leaveType === "rest";
+
+    // 1. Per Visit Worker (Sweeper) -> Sirf Present / Absent / Leave / Rest buttons
+    if (rt.type === "Per Visit") {
+      const isP = !!r.visit;
+      const stTxt = isR ? "Rest (Injury)" : (isL ? "Leave" : (isP ? `Present (₹${rt.rate})` : "Absent"));
+      const stCls = (isR || isL) ? "hd" : (isP ? "ok" : "ab");
+      el.innerHTML += `<div class="arow" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div><b>${w.name}</b> <span class="badge" style="background:#e2e8f0;color:#0f172a;">Per Visit (₹${rt.rate})</span> <span class="pill ${stCls}">${stTxt}</span></div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button class="btn ${isP && !r.leave ? 'bs' : 'bo'} sm" onclick="setVisit('${w.id}',true)">Present</button>
+          <button class="btn ${!isP && !r.leave ? 'bd' : 'bo'} sm" onclick="setVisit('${w.id}',false)">Absent</button>
+          <button class="btn ${isL ? 'bw' : 'bo'} sm" onclick="setLeave('${w.id}',${!isL},'leave')">Leave</button>
+          <button class="btn ${isR ? 'bp' : 'bo'} sm" onclick="setLeave('${w.id}',${!isR},'rest')">Rest (Injury)</button>
+        </div>
+      </div>`;
+      return;
+    }
+
+    // 2. Per Day & Monthly Workers -> In / Lunch Out / Lunch In / Out + Leave / Rest
     const c = calcH(r);
-    const pc = r.leave ? "hd" : (c.st === "Present" ? "ok" : (c.st === "Half Day" ? "hd" : "ab"));
+    const pc = r.leave ? "hd" : (c.st === "Present" ? "ok" : (c.st === "Half Day" || c.st === "Short/Half" ? "hd" : "ab"));
     const payTag = r.leavePay === "full" ? " (Full Paid)" : (r.leavePay === "half" ? " (Half Paid)" : " (Pending)");
     const stLabel = isR ? ("Rest / Injury" + payTag) : (isL ? ("Leave" + payTag) : c.st);
 
@@ -263,7 +285,7 @@ function rAtt() {
       <div class="atop">
         <div><b>${w.name}</b> <span class="pill ${pc}">${stLabel}</span></div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <span style="font-size:12px;color:var(--p);font-weight:600;">Net: ${c.net.toFixed(2)}h | Reg: ${c.reg.toFixed(2)}h | OT: ${c.ot.toFixed(2)}h</span>
+          <span style="font-size:12px;color:var(--p);font-weight:600;">Net: ${fmtHM(c.net)} | Reg: ${fmtHM(c.reg)} | OT: ${fmtHM(c.ot)}</span>
           <button class="btn ${isL ? 'bw' : 'bo'} sm" onclick="setLeave('${w.id}',${!isL},'leave')">${isL ? 'Remove Leave' : 'Leave'}</button>
           <button class="btn ${isR ? 'bp' : 'bo'} sm" onclick="setLeave('${w.id}',${!isR},'rest')">${isR ? 'Remove Rest' : 'Rest (Injury)'}</button>
         </div>
@@ -280,18 +302,18 @@ function rAtt() {
 }
 
 function pNow(id, f) { const n = new Date(); setP(id, f, String(n.getHours()).padStart(2, "0") + ":" + String(n.getMinutes()).padStart(2, "0")); }
-function setP(id, f, v) { const k = document.getElementById("aDate").value + "_" + id; if (!db.attendance[k]) db.attendance[k] = { in: "", lOut: "", lIn: "", out: "" }; db.attendance[k][f] = v; saveDB(); rAtt(); }
+function setP(id, f, v) { const k = document.getElementById("aDate").value + "_" + id; if (!db.attendance[k]) db.attendance[k] = { in: "", lOut: "", lIn: "", out: "", visit: false, leave: false, leaveType: "" }; db.attendance[k][f] = v; saveDB(); rAtt(); }
+function setVisit(id, isPresent) { const k = document.getElementById("aDate").value + "_" + id; if (!db.attendance[k]) db.attendance[k] = { in: "", lOut: "", lIn: "", out: "", visit: false, leave: false, leaveType: "" }; db.attendance[k].visit = isPresent; db.attendance[k].leave = false; db.attendance[k].leaveType = ""; saveDB(); rAtt(); }
 
 function setLeave(id, activeFlag, lType) {
   const k = document.getElementById("aDate").value + "_" + id;
-  if (!db.attendance[k]) db.attendance[k] = { in: "", lOut: "", lIn: "", out: "" };
+  if (!db.attendance[k]) db.attendance[k] = { in: "", lOut: "", lIn: "", out: "", visit: false, leave: false, leaveType: "" };
   db.attendance[k].leave = activeFlag;
   db.attendance[k].leaveType = activeFlag ? lType : "";
   db.attendance[k].leavePay = "none";
-  if (activeFlag) { db.attendance[k].in = ""; db.attendance[k].lOut = ""; db.attendance[k].lIn = ""; db.attendance[k].out = ""; }
+  if (activeFlag) { db.attendance[k].in = ""; db.attendance[k].lOut = ""; db.attendance[k].lIn = ""; db.attendance[k].out = ""; db.attendance[k].visit = false; }
   saveDB(); rAtt();
 }
-
 function rSal() {
   const m = document.getElementById("sMonth").value, tb = document.getElementById("sBody"), [yy, mm] = m.split("-").map(Number), dim = new Date(yy, mm, 0).getDate();
   tb.innerHTML = "";
