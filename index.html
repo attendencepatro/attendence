@@ -106,7 +106,7 @@ let db = {
     { id: "sup1", name: "Supervisor 1", pin: "1111", perms: { att: true, sal: false, adv: false, stf: false, usr: false } }
   ]
 };
-let curU = null, cUrl = localStorage.getItem(URL_K) || "";
+let curU = null, cUrl = "https://script.google.com/macros/s/AKfycbyohj1ItSKiE_7qUHFI-KyeE5Yrv6yV-OWbZaKtTxYvweY1Y85Zqp22ohZ6WsJXO8HJ/exec";
 
 function init() {
   try { const s = JSON.parse(localStorage.getItem(DB_K)); if (s && s.users && s.users.length) db = s; } catch (e) {}
@@ -183,7 +183,7 @@ function refresh() {
 function fmtHM(dec) { const m = Math.round((dec || 0) * 60); return Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") + "m"; }
 function toM(t) { if (!t) return null; const [h, m] = t.split(":").map(Number); return h * 60 + m; }
 
-function calcH(r) {
+function calcH(r, isMonthly) {
   if (!r) return { net: 0, reg: 0, ot: 0, lun: 0, st: "Absent", short: 0 };
   if (r.leave) {
     let lReg = r.leavePay === "full" ? 8 : (r.leavePay === "half" ? 4 : 0);
@@ -195,13 +195,12 @@ function calcH(r) {
   let lun = 0;
   if (r.lOut && r.lIn) { let lo = toM(r.lOut), li = toM(r.lIn); if (li < lo) li += 1440; lun = Math.max(0, (li - lo) / 60); }
   let net = Math.max(0, ((o - i) / 60) - lun);
-  let short = net > 0 && net < 8 ? (8 - net) : 0;
-  let effReg = (net >= 8) ? 8 : (r.cut ? net : (net > 0 ? 8 : 0));
+  let short = (isMonthly && net > 0 && net < 8) ? (8 - net) : 0;
+  let effReg = (net >= 8) ? 8 : ((isMonthly && !r.cut && net > 0) ? 8 : net);
   let ot = Math.max(0, net - 8);
   let st = effReg >= 8 ? "Present" : (effReg > 0 ? "Half Day" : "Absent");
   return { net, reg: effReg, ot, lun, st, short };
 }
-
 function getRate(w, m) {
   const s = [...w.rates].sort((a, b) => a.effMonth.localeCompare(b.effMonth));
   let ch = s[0];
@@ -221,7 +220,7 @@ function rAtt() {
       el.innerHTML += `<div class="arow" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><b>${w.name}</b> <span class="badge" style="background:#e2e8f0;color:#0f172a;">Per Visit (₹${rt.rate})</span> <span class="pill ${stCls}">${stTxt}</span></div><div style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn ${isP && !r.leave ? 'bs' : 'bo'} sm" onclick="setVisit('${w.id}',true)">Present</button><button class="btn ${!isP && !r.leave ? 'bd' : 'bo'} sm" onclick="setVisit('${w.id}',false)">Absent</button><button class="btn ${isL ? 'bw' : 'bo'} sm" onclick="setLeave('${w.id}',${!isL},'leave')">Leave</button><button class="btn ${isR ? 'bp' : 'bo'} sm" onclick="setLeave('${w.id}',${!isR},'rest')">Rest (Injury)</button></div></div>`;
       return;
     }
-    const c = calcH(r), pc = r.leave ? "hd" : (c.st === "Present" ? "ok" : (c.st === "Half Day" ? "hd" : "ab"));
+    const c = calcH(rec, rt.type === "Monthly"), pc = r.leave ? "hd" : (c.st === "Present" ? "ok" : (c.st === "Half Day" ? "hd" : "ab"));
     const payTag = r.leavePay === "full" ? " (Full Paid)" : (r.leavePay === "half" ? " (Half Paid)" : " (Pending)");
     const stLabel = isR ? ("Rest / Injury" + payTag) : (isL ? ("Leave" + payTag) : c.st);
     el.innerHTML += `<div class="arow"><div class="atop"><div><b>${w.name}</b> <span class="pill ${pc}">${stLabel}</span></div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span style="font-size:12px;color:var(--p);font-weight:600;">Net: ${fmtHM(c.net)} | Reg: ${fmtHM(c.reg)} | OT: ${fmtHM(c.ot)}</span><button class="btn ${isL ? 'bw' : 'bo'} sm" onclick="setLeave('${w.id}',${!isL},'leave')">${isL ? 'Remove Leave' : 'Leave'}</button><button class="btn ${isR ? 'bp' : 'bo'} sm" onclick="setLeave('${w.id}',${!isR},'rest')">${isR ? 'Remove Rest' : 'Rest (Injury)'}</button></div></div>${r.leave ? `<div style="font-size:12px;color:#92400e;background:#fef3c7;padding:6px 8px;border-radius:6px;"><b>${isR ? 'Rest (Injury)' : 'Leave'}</b> mark hai — Month Salary tab se Paid/Unpaid decide karein.</div>` : `<div class="pgrid"><div class="pbox"><div class="phead"><span>IN</span><button class="btn bp sm" onclick="pNow('${w.id}','in')">Now</button></div><input type="time" value="${r.in}" onchange="setP('${w.id}','in',this.value)"></div><div class="pbox"><div class="phead"><span>LUNCH OUT</span><button class="btn bw sm" onclick="pNow('${w.id}','lOut')">Now</button></div><input type="time" value="${r.lOut}" onchange="setP('${w.id}','lOut',this.value)"></div><div class="pbox"><div class="phead"><span>LUNCH IN</span><button class="btn bw sm" onclick="pNow('${w.id}','lIn')">Now</button></div><input type="time" value="${r.lIn}" onchange="setP('${w.id}','lIn',this.value)"></div><div class="pbox"><div class="phead"><span>OUT</span><button class="btn bs sm" onclick="pNow('${w.id}','out')">Now</button></div><input type="time" value="${r.out}" onchange="setP('${w.id}','out',this.value)"></div></div>`}</div>`;
@@ -243,7 +242,7 @@ function setLeave(id, activeFlag, lType) { const k = document.getElementById("aD
         const rec = db.attendance[k];
         if (rec.leave) { if (rec.leaveType === "rest") rstCnt++; else lvCnt++; if (rec.leavePay === "full") paidLvDays += 1; else if (rec.leavePay === "half") paidLvDays += 0.5; }
         else if (rt.type === "Per Visit") { if (rec.visit) pres++; }
-        else { const c = calcH(rec); if (c.short > 0) shortCnt++; if (c.st === "Present") pres++; else if (c.st === "Half Day") half++; nh += c.net; rh += c.reg; oh += c.ot; mDays += (c.reg / 8); }
+        else { const c = calcH(rec, rt.type === "Monthly"); if (c.short > 0) shortCnt++; if (c.st === "Present") pres++; else if (c.st === "Half Day") half++; nh += c.net; rh += c.reg; oh += c.ot; mDays += (c.reg / 8); }
       }
     });
     const adv = db.advances.filter(a => a.workerId === w.id && a.date.startsWith(m)).reduce((s, a) => s + Number(a.amount || 0), 0);
@@ -280,7 +279,7 @@ function openShort(wid, m) {
   let html = `<h3 style="margin-top:0;">Short Hours: ${w.name} (${m})</h3>`;
   Object.keys(db.attendance).sort().forEach(k => {
     if (k.startsWith(m) && k.endsWith("_" + wid)) {
-      const r = db.attendance[k], c = calcH(r);
+      const r = db.attendance[k], c = calcH(rec, rt.type === "Monthly");
       if (c.short > 0) {
         const dt = k.split("_")[0];
         html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px;border:1px solid #e2e8f0;border-radius:6px;margin-bottom:6px;"><div><b>${dt}</b><br><span style="font-size:11px;">Kaam: ${fmtHM(c.net)} (${fmtHM(c.short)} kam)</span></div><div><button class="btn ${!r.cut ? 'bs' : 'bo'} sm" onclick="setCut('${k}',false)">Full Day</button><button class="btn ${r.cut ? 'bd' : 'bo'} sm" onclick="setCut('${k}',true)">Kaato</button></div></div>`;
@@ -303,7 +302,7 @@ function expCSV() {
         const rec = db.attendance[k];
         if (rec.leave) { if (rec.leaveType === "rest") rstCnt++; else lvCnt++; if (rec.leavePay === "full") paidLvDays += 1; else if (rec.leavePay === "half") paidLvDays += 0.5; }
         else if (rt.type === "Per Visit") { if (rec.visit) pres++; }
-        else { const c = calcH(rec); if (c.st === "Present") pres++; else if (c.st === "Half Day") half++; nh += c.net; rh += c.reg; oh += c.ot; mDays += (c.reg / 8); }
+        else { const c = calcH(rec, rt.type === "Monthly"); if (c.st === "Present") pres++; else if (c.st === "Half Day") half++; nh += c.net; rh += c.reg; oh += c.ot; mDays += (c.reg / 8); }
       }
     });
     const adv = db.advances.filter(a => a.workerId === w.id && a.date.startsWith(m)).reduce((s, a) => s + Number(a.amount || 0), 0);
