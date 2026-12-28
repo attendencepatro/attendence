@@ -268,10 +268,31 @@ function setLeave(id, activeFlag, lType) { const k = document.getElementById("aD
     const totLR = lvCnt + rstCnt;
     const revBtn = (rt.type !== "Per Visit" && shortCnt > 0) ? `<br><button class="btn bw sm" style="margin-top:4px;" onclick="openShort('${w.id}','${m}')">⚠️ ${shortCnt} Short Day(s)</button>` : "";
     const lvBtn = totLR > 0 ? `<br><button class="btn bp sm" style="margin-top:4px;" onclick="openLeave('${w.id}','${m}')">🏥 ${lvCnt} Leave / ${rstCnt} Rest</button>` : "";
-    tb.innerHTML += `<tr><td><b>${w.name}</b>${revBtn}${lvBtn}</td><td>${rt.type}</td><td>${rateTxt}</td><td>${breakdownTxt}</td><td>${rt.type === "Per Visit" ? "-" : fmtHM(nh)}</td><td>${rt.type === "Per Visit" ? "-" : fmtHM(rh + paidLvDays * 8)}</td><td>${rt.type === "Per Visit" ? "-" : fmtHM(oh)}</td><td>₹${Math.round(gr)}</td><td style="color:var(--d)">-₹${Math.round(adv)}</td><td><b style="color:var(--ok)">₹${Math.round(net)}</b></td></tr>`;
-  });
+    const detBtn = `<br><button class="btn bo sm" style="margin-top:4px;" onclick="openDays('${w.id}','${m}')">📋 Day Details</button>`;
+    tb.innerHTML += `<tr><td><b>${w.name}</b>${detBtn}${revBtn}${lvBtn}</td><td>${rt.type}</td><td>${rateTxt}</td><td>${breakdownTxt}</td><td>${rt.type === "Per Visit" ? "-" : fmtHM(nh)}</td><td>${rt.type === "Per Visit" ? "-" : fmtHM(rh + paidLvDays * 8)}</td><td>${rt.type === "Per Visit" ? "-" : fmtHM(oh)}</td><td>₹${Math.round(gr)}</td><td style="color:var(--d)">-₹${Math.round(adv)}</td><td><b style="color:var(--ok)">₹${Math.round(net)}</b></td></tr>`;
+    });
 }
-
+function openDays(wid, m) {
+  const w = db.workers.find(x => x.id === wid), rt = getRate(w, m);
+  let html = `<h3 style="margin-top:0;">Daily Report: ${w.name} (${m})</h3><div style="max-height:320px;overflow-y:auto;">`;
+  Object.keys(db.attendance).sort().forEach(k => {
+    if (k.startsWith(m) && k.endsWith("_" + wid)) {
+      const r = db.attendance[k], dt = k.split("_")[0];
+      if (r.leave) {
+        html += `<div style="padding:6px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;"><b>${dt}</b>: <span class="pill hd">${r.leaveType === 'rest' ? 'Rest' : 'Leave'}</span></div>`;
+      } else if (rt.type === "Per Visit") {
+        html += `<div style="padding:6px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;"><b>${dt}</b>: <span class="pill ${r.visit ? 'ok' : 'ab'}">${r.visit ? 'Present' : 'Absent'}</span></div>`;
+      } else {
+        const c = calcH(r, rt.type === "Monthly");
+        const cls = c.st === "Present" ? "ok" : (c.st === "Half Day" ? "hd" : "ab");
+        html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;"><div><b>${dt}</b> <span class="pill ${cls}">${c.st}</span></div><div>Reg: <b>${fmtHM(c.reg)}</b> | OT: <b>${fmtHM(c.ot)}</b></div></div>`;
+      }
+    }
+  });
+  html += `</div><div style="text-align:right;margin-top:10px;"><button class="btn bp" onclick="document.getElementById('ewMod').classList.add('hidden')">Close</button></div>`;
+  document.querySelector("#ewMod .modal").innerHTML = html;
+  document.getElementById("ewMod").classList.remove("hidden");
+}
 function openLeave(wid, m) {
   const w = db.workers.find(x => x.id === wid);
   let html = `<h3 style="margin-top:0;">Leave & Rest: ${w.name} (${m})</h3>`;
