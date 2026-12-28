@@ -121,7 +121,7 @@ function saveDB() {
   localStorage.setItem(DB_K, JSON.stringify(db));
   if (cUrl) {
     document.getElementById("syncTxt").textContent = "Saving...";
-    fetch(cUrl, { method: "POST", body: JSON.stringify(db) })
+    fetch(cUrl, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(db) })
       .then(() => document.getElementById("syncTxt").textContent = "Synced Live")
       .catch(() => document.getElementById("syncTxt").textContent = "Sync Error");
   }
@@ -219,7 +219,7 @@ function rAtt() {
       el.innerHTML += `<div class="arow" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><b>${w.name}</b> <span class="badge" style="background:#e2e8f0;color:#0f172a;">Per Visit (₹${rt.rate})</span> <span class="pill ${stCls}">${stTxt}</span></div><div style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn ${isP && !r.leave ? 'bs' : 'bo'} sm" onclick="setVisit('${w.id}',true)">Present</button><button class="btn ${!isP && !r.leave ? 'bd' : 'bo'} sm" onclick="setVisit('${w.id}',false)">Absent</button><button class="btn ${isL ? 'bw' : 'bo'} sm" onclick="setLeave('${w.id}',${!isL},'leave')">Leave</button><button class="btn ${isR ? 'bp' : 'bo'} sm" onclick="setLeave('${w.id}',${!isR},'rest')">Rest (Injury)</button></div></div>`;
       return;
     }
-    const c = calcH(rec, rt.type === "Monthly"), pc = r.leave ? "hd" : (c.st === "Present" ? "ok" : (c.st === "Half Day" ? "hd" : "ab"));
+    const c = calcH(r, rt.type === "Monthly"), pc = r.leave ? "hd" : (c.st === "Present" ? "ok" : (c.st === "Half Day" ? "hd" : "ab"));
     const payTag = r.leavePay === "full" ? " (Full Paid)" : (r.leavePay === "half" ? " (Half Paid)" : " (Pending)");
     const stLabel = isR ? ("Rest / Injury" + payTag) : (isL ? ("Leave" + payTag) : c.st);
     el.innerHTML += `<div class="arow"><div class="atop"><div><b>${w.name}</b> <span class="pill ${pc}">${stLabel}</span></div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span style="font-size:12px;color:var(--p);font-weight:600;">Net: ${fmtHM(c.net)} | Reg: ${fmtHM(c.reg)} | OT: ${fmtHM(c.ot)}</span><button class="btn ${isL ? 'bw' : 'bo'} sm" onclick="setLeave('${w.id}',${!isL},'leave')">${isL ? 'Remove Leave' : 'Leave'}</button><button class="btn ${isR ? 'bp' : 'bo'} sm" onclick="setLeave('${w.id}',${!isR},'rest')">${isR ? 'Remove Rest' : 'Rest (Injury)'}</button></div></div>${r.leave ? `<div style="font-size:12px;color:#92400e;background:#fef3c7;padding:6px 8px;border-radius:6px;"><b>${isR ? 'Rest (Injury)' : 'Leave'}</b> mark hai — Month Salary tab se Paid/Unpaid decide karein.</div>` : `<div class="pgrid"><div class="pbox"><div class="phead"><span>IN</span><button class="btn bp sm" onclick="pNow('${w.id}','in')">Now</button></div><input type="time" value="${r.in}" onchange="setP('${w.id}','in',this.value)"></div><div class="pbox"><div class="phead"><span>LUNCH OUT</span><button class="btn bw sm" onclick="pNow('${w.id}','lOut')">Now</button></div><input type="time" value="${r.lOut}" onchange="setP('${w.id}','lOut',this.value)"></div><div class="pbox"><div class="phead"><span>LUNCH IN</span><button class="btn bw sm" onclick="pNow('${w.id}','lIn')">Now</button></div><input type="time" value="${r.lIn}" onchange="setP('${w.id}','lIn',this.value)"></div><div class="pbox"><div class="phead"><span>OUT</span><button class="btn bs sm" onclick="pNow('${w.id}','out')">Now</button></div><input type="time" value="${r.out}" onchange="setP('${w.id}','out',this.value)"></div></div>`}</div>`;
@@ -274,11 +274,11 @@ function openLeave(wid, m) {
 function setLeavePay(k, p) { db.attendance[k].leavePay = p; saveDB(); const [dt, wid] = k.split("_"); rSal(); openLeave(wid, dt.slice(0, 7)); }
 
 function openShort(wid, m) {
-  const w = db.workers.find(x => x.id === wid);
+  const w = db.workers.find(x => x.id === wid), rt = getRate(w, m);
   let html = `<h3 style="margin-top:0;">Short Hours: ${w.name} (${m})</h3>`;
   Object.keys(db.attendance).sort().forEach(k => {
     if (k.startsWith(m) && k.endsWith("_" + wid)) {
-      const r = db.attendance[k], c = calcH(rec, rt.type === "Monthly");
+      const r = db.attendance[k], c = calcH(r, rt.type === "Monthly");
       if (c.short > 0) {
         const dt = k.split("_")[0];
         html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px;border:1px solid #e2e8f0;border-radius:6px;margin-bottom:6px;"><div><b>${dt}</b><br><span style="font-size:11px;">Kaam: ${fmtHM(c.net)} (${fmtHM(c.short)} kam)</span></div><div><button class="btn ${!r.cut ? 'bs' : 'bo'} sm" onclick="setCut('${k}',false)">Full Day</button><button class="btn ${r.cut ? 'bd' : 'bo'} sm" onclick="setCut('${k}',true)">Kaato</button></div></div>`;
