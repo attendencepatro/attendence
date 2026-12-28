@@ -106,7 +106,7 @@ let db = {
     { id: "sup1", name: "Supervisor 1", pin: "1111", perms: { att: true, sal: false, adv: false, stf: false, usr: false } }
   ]
 };
-let curU = null, cUrl = "https://script.google.com/macros/s/AKfycbyohj1ItSKiE_7qUHFI-KyeE5Yrv6yV-OWbZaKtTxYvweY1Y85Zqp22ohZ6WsJXO8HJ/exec";
+let curU = null, cUrl = localStorage.getItem(URL_K) || "https://script.google.com/macros/s/AKfycbyohj1ItSKiE_7qUHFI-KyeE5Yrv6yV-OWbZaKtTxYvweY1Y85Zqp22ohZ6WsJXO8HJ/exec";
 
 function init() {
   try { const s = JSON.parse(localStorage.getItem(DB_K)); if (s && s.users && s.users.length) db = s; } catch (e) {}
