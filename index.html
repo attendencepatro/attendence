@@ -107,7 +107,6 @@ let db = {
   ]
 };
 let curU = null, cUrl = localStorage.getItem(URL_K) || "https://script.google.com/macros/s/AKfycbyohj1ItSKiE_7qUHFI-KyeE5Yrv6yV-OWbZaKtTxYvweY1Y85Zqp22ohZ6WsJXO8HJ/exec";
-
 function init() {
   try { const s = JSON.parse(localStorage.getItem(DB_K)); if (s && s.users && s.users.length) db = s; } catch (e) {}
   const td = new Date().toISOString().slice(0, 10), cm = td.slice(0, 7);
