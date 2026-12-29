@@ -269,8 +269,7 @@ function setLeave(id, activeFlag, lType) { const k = document.getElementById("aD
     const revBtn = (rt.type !== "Per Visit" && shortCnt > 0) ? `<br><button class="btn bw sm" style="margin-top:4px;" onclick="openShort('${w.id}','${m}')">⚠️ ${shortCnt} Short Day(s)</button>` : "";
     const lvBtn = totLR > 0 ? `<br><button class="btn bp sm" style="margin-top:4px;" onclick="openLeave('${w.id}','${m}')">🏥 ${lvCnt} Leave / ${rstCnt} Rest</button>` : "";
     const detBtn = `<br><button class="btn bo sm" style="margin-top:4px;" onclick="openDays('${w.id}','${m}')">📋 Day Details</button>`;
-    tb.innerHTML += `<tr><td><b>${w.name}</b>${detBtn}${revBtn}${lvBtn}</td><td>${rt.type}</td><td>${rateTxt}</td><td>${breakdownTxt}</td><td>${rt.type === "Per Visit" ? "-" : fmtHM(nh)}</td><td>${rt.type === "Per Visit" ? "-" : fmtHM(rh + paidLvDays * 8)}</td><td>${rt.type === "Per Visit" ? "-" : fmtHM(oh)}</td><td>₹${Math.round(gr)}</td><td style="color:var(--d)">-₹${Math.round(adv)}</td><td><b style="color:var(--ok)">₹${Math.round(net)}</b></td></tr>`;
-    });
+    tb.innerHTML += `<tr><td><b style="color:var(--p);cursor:pointer;text-decoration:underline;" onclick="openWorkerReport('${w.id}','${m}')">${w.name}</b>${revBtn}${lvBtn}</td><td>${rt.type}</td><td>${rateTxt}</td><td>${breakdownTxt}</td><td>${rt.type === "Per Visit" ? "-" : fmtHM(nh)}</td><td>${rt.type === "Per Visit" ? "-" : fmtHM(rh + paidLvDays * 8)}</td><td>${rt.type === "Per Visit" ? "-" : fmtHM(oh)}</td><td>₹${Math.round(gr)}</td><td style="color:var(--d)">-₹${Math.round(adv)}</td><td><b style="color:var(--ok)">₹${Math.round(net)}</b></td></tr>`;    });
 }
 function openDays(wid, m) {
   const w = db.workers.find(x => x.id === wid), rt = getRate(w, m);
@@ -291,6 +290,110 @@ function openDays(wid, m) {
   });
   html += `</div><div style="text-align:right;margin-top:10px;"><button class="btn bp" onclick="document.getElementById('ewMod').classList.add('hidden')">Close</button></div>`;
   document.querySelector("#ewMod .modal").innerHTML = html;
+  document.getElementById("ewMod").classList.remove("hidden");
+}
+  function getDayEarn(w, dt) {
+  const m = dt.slice(0, 7), [yy, mm] = m.split("-").map(Number), dim = new Date(yy, mm, 0).getDate();
+  const rt = getRate(w, m), hr = rt.type === "Per Visit" ? 0 : (rt.type === "Per Day" ? (rt.rate / 8) : ((rt.rate / dim) / 8));
+  const rec = db.attendance[dt + "_" + w.id];
+  if (!rec) return 0;
+  if (rec.leave) {
+    const p = rec.leavePay === "full" ? 1 : (rec.leavePay === "half" ? 0.5 : 0);
+    return rt.type === "Per Visit" ? (p * rt.rate) : (rt.type === "Per Day" ? (p * 8 * hr) : (p * (rt.rate / dim)));
+  }
+  if (rt.type === "Per Visit") return rec.visit ? rt.rate : 0;
+  const c = calcH(rec, rt.type === "Monthly");
+  if (rt.type === "Per Day") return (c.reg * hr) + (c.ot * hr);
+  return (c.reg / 8) * (rt.rate / dim);
+}
+
+function openWorkerReport(wid, m, fDt, tDt) {
+  const w = db.workers.find(x => x.id === wid);
+  if (!fDt || !tDt) {
+    const [yy, mm] = m.split("-").map(Number), lastD = new Date(yy, mm, 0).getDate();
+    fDt = `${m}-01`;
+    tDt = `${m}-${String(lastD).padStart(2, "0")}`;
+  } else {
+    m = fDt.slice(0, 7);
+  }
+
+  // 1. From Date (fDt) se pehle ka Opening Balance
+  let prevEarn = 0, prevAdv = 0;
+  Object.keys(db.attendance).forEach(k => {
+    if (k.endsWith("_" + wid)) {
+      const dt = k.split("_")[0];
+      if (dt < fDt) prevEarn += getDayEarn(w, dt);
+    }
+  });
+  db.advances.forEach(a => {
+    if (a.workerId === wid && a.date < fDt) prevAdv += Number(a.amount || 0);
+  });
+  const openBal = Math.round((w.openBal || 0) + prevEarn - prevAdv);
+
+  // 2. Selected Date Range (fDt se tDt) ka data
+  let attRows = "", advRows = "", rangeEarn = 0, totAdv = 0;
+
+  Object.keys(db.attendance).sort().forEach(k => {
+    if (k.endsWith("_" + wid)) {
+      const dt = k.split("_")[0];
+      if (dt >= fDt && dt <= tDt) {
+        const r = db.attendance[k], rt = getRate(w, dt.slice(0, 7));
+        rangeEarn += getDayEarn(w, dt);
+        if (r.leave) {
+          attRows += `<tr><td>${dt}</td><td colspan="2"><span class="pill hd">${r.leaveType === 'rest' ? 'Rest (Injury)' : 'Leave'}</span></td></tr>`;
+        } else if (rt.type === "Per Visit") {
+          attRows += `<tr><td>${dt}</td><td colspan="2"><span class="pill ${r.visit ? 'ok' : 'ab'}">${r.visit ? 'Present' : 'Absent'}</span> (₹${r.visit ? rt.rate : 0})</td></tr>`;
+        } else {
+          const c = calcH(r, rt.type === "Monthly");
+          const cls = c.st === "Present" ? "ok" : (c.st === "Half Day" ? "hd" : "ab");
+          const lunchTxt = (r.lOut && r.lIn) ? `${r.lOut}-${r.lIn}` : "-";
+          attRows += `<tr><td><b>${dt.slice(5)}</b> <span class="pill ${cls}">${c.st}</span></td><td>In: ${r.in || '-'} | Out: ${r.out || '-'}<br><span style="font-size:10px;color:#64748b;">Lunch: ${lunchTxt}</span></td><td>Reg: <b>${fmtHM(c.reg)}</b><br>OT: <b>${fmtHM(c.ot)}</b></td></tr>`;
+        }
+      }
+    }
+  });
+
+  db.advances.filter(a => a.workerId === wid && a.date >= fDt && a.date <= tDt).sort((a, b) => a.date.localeCompare(b.date)).forEach(a => {
+    totAdv += Number(a.amount || 0);
+    advRows += `<tr><td>${a.date}</td><td><b>₹${a.amount}</b></td><td>${a.note || '-'}</td></tr>`;
+  });
+
+  rangeEarn = Math.round(rangeEarn);
+  const closeBal = openBal + rangeEarn - totAdv;
+  const slipTxt = `*Worker Ledger: ${w.name}*\nPeriod: ${fDt} to ${tDt}\nOpening Bal: ₹${openBal}\nEarned Salary: +₹${rangeEarn}\nAdvance Taken: -₹${totAdv}\n*Closing Balance: ₹${closeBal}*`;
+
+  let html = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+      <h3 style="margin:0;color:var(--p);">📒 ${w.name} - Ledger</h3>
+      <input type="month" value="${m}" style="width:auto;" onchange="openWorkerReport('${wid}', this.value)">
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap;background:#f1f5f9;padding:6px 8px;border-radius:6px;">
+      <span style="font-size:11px;font-weight:700;color:#475569;">From:</span>
+      <input type="date" id="ldgFrom" value="${fDt}" style="width:auto;padding:4px 6px;" onchange="openWorkerReport('${wid}', '', this.value, document.getElementById('ldgTo').value)">
+      <span style="font-size:11px;font-weight:700;color:#475569;">To:</span>
+      <input type="date" id="ldgTo" value="${tDt}" style="width:auto;padding:4px 6px;" onchange="openWorkerReport('${wid}', '', document.getElementById('ldgFrom').value, this.value)">
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#f8fafc;padding:8px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:10px;text-align:center;font-size:11px;">
+      <div><span style="color:#64748b;">Opening Bal</span><br><b style="font-size:13px;color:${openBal>=0?'var(--ok)':'var(--d)'};">₹${openBal}</b></div>
+      <div><span style="color:#64748b;">Earned</span><br><b style="font-size:13px;color:var(--p);">+₹${rangeEarn}</b></div>
+      <div><span style="color:#64748b;">Advance</span><br><b style="font-size:13px;color:var(--d);">-₹${totAdv}</b></div>
+      <div><span style="color:#64748b;">Closing Bal</span><br><b style="font-size:13px;color:${closeBal>=0?'var(--ok)':'var(--d)'};">₹${closeBal}</b></div>
+    </div>
+    <div style="max-height:290px;overflow-y:auto;padding-right:4px;">
+      <h4 style="margin:6px 0;font-size:13px;">📅 Daily Timing (${fDt} se ${tDt})</h4>
+      <table><thead><tr><th>Date / Status</th><th>Timing</th><th>Hours</th></tr></thead><tbody>${attRows || '<tr><td colspan="3">Is date range mein koi record nahi hai</td></tr>'}</tbody></table>
+      <h4 style="margin:14px 0 6px;font-size:13px;color:var(--d);">💸 Advance History (Total: ₹${totAdv})</h4>
+      <table><thead><tr><th>Date</th><th>Amount</th><th>Note</th></tr></thead><tbody>${advRows || '<tr><td colspan="3">Is date range mein koi advance nahi liya</td></tr>'}</tbody></table>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px;">
+      <button class="btn bs sm" onclick="navigator.clipboard.writeText(\`${slipTxt}\`);alert('WhatsApp ke liye Ledger copy ho gaya!')">📋 Copy for WhatsApp</button>
+      <button class="btn bp" onclick="document.getElementById('ewMod').classList.add('hidden')">Close</button>
+    </div>
+  `;
+
+  const mod = document.querySelector("#ewMod .modal");
+  mod.style.maxWidth = "560px";
+  mod.innerHTML = html;
   document.getElementById("ewMod").classList.remove("hidden");
 }
 function openLeave(wid, m) {
@@ -366,11 +469,21 @@ function rStf() {
 function toggleLeft(id, makeActive) { const w = db.workers.find(x => x.id === id); if (!w) return; if (!makeActive && !confirm(`Kya "${w.name}" ne kaam chhod diya hai? Purana record safe rahega.`)) return; w.active = makeActive; saveDB(); rStf(); }
 function openEW(id) {
   const w = db.workers.find(x => x.id === id), cm = new Date().toISOString().slice(0, 7), c = getRate(w, cm);
-  document.querySelector("#ewMod .modal").innerHTML = `<h3 style="margin-top:0;">Edit Worker / Change Rate</h3><input type="hidden" id="ewId" value="${w.id}"><div style="margin-bottom:8px;"><label>Name</label><input id="ewN" value="${w.name}"></div><div style="margin-bottom:8px;"><label>Status</label><select id="ewA"><option value="true" ${w.active?'selected':''}>Active</option><option value="false" ${!w.active?'selected':''}>Inactive</option></select></div><hr><div style="margin-bottom:8px;"><label>New Type</label><select id="ewT"><option ${c.type==='Per Day'?'selected':''}>Per Day</option><option ${c.type==='Monthly'?'selected':''}>Monthly</option><option ${c.type==='Per Visit'?'selected':''}>Per Visit</option></select></div><div style="margin-bottom:8px;"><label>New Rate (₹)</label><input type="number" id="ewR" value="${c.rate}"></div><div style="margin-bottom:12px;"><label>Effective From Month</label><input type="month" id="ewM" value="${cm}"></div><div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn bo" onclick="document.getElementById('ewMod').classList.add('hidden')">Cancel</button><button class="btn bp" onclick="updW()">Save</button></div>`;
+  const ob = w.openBal || 0;
+  const mod = document.querySelector("#ewMod .modal");
+  mod.style.maxWidth = "420px";
+  mod.innerHTML = `<h3 style="margin-top:0;">Edit Worker / Change Rate</h3><input type="hidden" id="ewId" value="${w.id}"><div style="margin-bottom:8px;"><label>Name</label><input id="ewN" value="${w.name}"></div><div style="margin-bottom:8px;"><label>Purana Opening Balance (₹) <span style="font-weight:400;color:#64748b;">(+ dena baki, - advance)</span></label><input type="number" id="ewOB" value="${ob}"></div><div style="margin-bottom:8px;"><label>Status</label><select id="ewA"><option value="true" ${w.active?'selected':''}>Active</option><option value="false" ${!w.active?'selected':''}>Inactive</option></select></div><hr><div style="margin-bottom:8px;"><label>New Type</label><select id="ewT"><option ${c.type==='Per Day'?'selected':''}>Per Day</option><option ${c.type==='Monthly'?'selected':''}>Monthly</option><option ${c.type==='Per Visit'?'selected':''}>Per Visit</option></select></div><div style="margin-bottom:8px;"><label>New Rate (₹)</label><input type="number" id="ewR" value="${c.rate}"></div><div style="margin-bottom:12px;"><label>Effective From Month</label><input type="month" id="ewM" value="${cm}"></div><div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn bo" onclick="document.getElementById('ewMod').classList.add('hidden')">Cancel</button><button class="btn bp" onclick="updW()">Save</button></div>`;
   document.getElementById("ewMod").classList.remove("hidden");
 }
-function updW() { const w = db.workers.find(x => x.id === document.getElementById("ewId").value); w.name = document.getElementById("ewN").value.trim() || w.name; w.active = document.getElementById("ewA").value === "true"; const t = document.getElementById("ewT").value, r = Number(document.getElementById("ewR").value), m = document.getElementById("ewM").value; if (r && m) { const idx = w.rates.findIndex(x => x.effMonth === m); if (idx >= 0) w.rates[idx] = { effMonth: m, type: t, rate: r }; else w.rates.push({ effMonth: m, type: t, rate: r }); } saveDB(); document.getElementById("ewMod").classList.add("hidden"); rStf(); }
-
+function updW() {
+  const w = db.workers.find(x => x.id === document.getElementById("ewId").value);
+  w.name = document.getElementById("ewN").value.trim() || w.name;
+  w.openBal = Number(document.getElementById("ewOB").value || 0);
+  w.active = document.getElementById("ewA").value === "true";
+  const t = document.getElementById("ewT").value, r = Number(document.getElementById("ewR").value), m = document.getElementById("ewM").value;
+  if (r && m) { const idx = w.rates.findIndex(x => x.effMonth === m); if (idx >= 0) w.rates[idx] = { effMonth: m, type: t, rate: r }; else w.rates.push({ effMonth: m, type: t, rate: r }); }
+  saveDB(); document.getElementById("ewMod").classList.add("hidden"); rStf(); if (curU && curU.perms.sal) rSal();
+}
 function saveU() { const name = document.getElementById("uN").value.trim(), id = document.getElementById("uI").value.trim().toLowerCase(), pin = document.getElementById("uP").value.trim(); if (!name || !id || !pin) return alert("User details bharein."); const perms = { att: document.getElementById("pAtt").checked, sal: document.getElementById("pSal").checked, adv: document.getElementById("pAdv").checked, stf: document.getElementById("pStf").checked, usr: document.getElementById("pUsr").checked }; const i = db.users.findIndex(x => x.id.toLowerCase() === id); if (i >= 0) db.users[i] = { id, name, pin, perms }; else db.users.push({ id, name, pin, perms }); document.getElementById("uN").value = ""; document.getElementById("uI").value = ""; document.getElementById("uP").value = ""; saveDB(); rUsr(); }
 function rUsr() { const tb = document.getElementById("uBody"); tb.innerHTML = ""; db.users.forEach(u => { const p = Object.keys(u.perms).filter(k => u.perms[k]).join(", "); tb.innerHTML += `<tr><td><b>${u.name}</b></td><td>${u.id}</td><td>${u.pin}</td><td>${p}</td><td>${u.id !== "admin" ? `<button class="btn bd sm" onclick="delU('${u.id}')">Del</button>` : "Admin"}</td></tr>`; }); }
 function delU(id) { if (confirm("Remove user?")) { db.users = db.users.filter(x => x.id !== id); saveDB(); rUsr(); } }
