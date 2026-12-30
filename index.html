@@ -169,7 +169,9 @@ function syncCloud(al) {
         db = d;
         isCloudReady = true;
         localStorage.setItem(DB_K, JSON.stringify(db));
-        if (curU) refresh();
+        const isModalOpen = !document.getElementById("ewMod").classList.contains("hidden");
+const isEditingAny = Object.values(editRow).some(v => v === true);
+if (curU && (al || (!isModalOpen && !isEditingAny))) refresh();
         document.getElementById("syncTxt").textContent = "Synced Live";
         if (al) alert("Data sync ho gaya!");
       } else {
