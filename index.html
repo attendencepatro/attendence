@@ -133,41 +133,39 @@ function init() {
   syncCloud(false);
 }
 
+let lastSaveTime = 0;
+
 function saveDB() {
   if (!isCloudReady || !db.workers.length) return;
   localStorage.setItem(DB_K, JSON.stringify(db));
   isSaving = true;
+  lastSaveTime = Date.now();
   document.getElementById("syncTxt").textContent = "Saving...";
 
   fetch(cUrl, {
     method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify(db)
   })
-  .then(r => r.text())
   .then(() => {
-    document.getElementById("syncTxt").textContent = "Synced Live";
-    setTimeout(() => { isSaving = false; }, 2500);
+    document.getElementById("syncTxt").textContent = "Saved Live";
+    setTimeout(() => { isSaving = false; }, 5000);
   })
   .catch(() => {
-    fetch(cUrl, { method: "POST", mode: "no-cors", body: JSON.stringify(db) })
-      .then(() => {
-        document.getElementById("syncTxt").textContent = "Synced Live";
-        setTimeout(() => { isSaving = false; }, 2500);
-      })
-      .catch(() => {
-        isSaving = false;
-        document.getElementById("syncTxt").textContent = "Sync Error";
-      });
+    isSaving = false;
+    document.getElementById("syncTxt").textContent = "Save Error";
   });
 }
 
 function syncCloud(al) {
-  if (isSaving) return;
+  if (isSaving || (Date.now() - lastSaveTime < 10000)) return;
   document.getElementById("syncTxt").textContent = "Syncing...";
   fetch(cUrl + "?t=" + Date.now())
     .then(r => r.json())
     .then(d => {
-      if (d && d.users && d.users.length) {
+      if (isSaving || (Date.now() - lastSaveTime < 10000)) return;
+      if (d && d.users && d.users.length && d.workers && d.workers.length) {
         db = d;
         isCloudReady = true;
         localStorage.setItem(DB_K, JSON.stringify(db));
@@ -183,7 +181,6 @@ function syncCloud(al) {
       if (al) alert("Sync fail! Internet check karein.");
     });
 }
-
 function saveUrl() {
   const val = document.getElementById("cUrl").value.trim();
   if (val) { cUrl = val; localStorage.setItem(URL_K, cUrl); syncCloud(true); }
