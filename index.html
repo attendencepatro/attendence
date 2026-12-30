@@ -72,6 +72,7 @@
     <button id="b-adv" onclick="tab('adv')">3. Advance</button>
     <button id="b-stf" onclick="tab('stf')">4. Workers & Rate</button>
     <button id="b-usr" onclick="tab('usr')">5. Users & Sync</button>
+    <button id="b-con" onclick="tab('con')">6. Contract</button>
   </nav>
   <div class="wrap">
     <div id="t-att"><div class="card"><div class="title"><span>Daily Attendance (Lunch Excluded, 8h + 1x OT)</span><input type="date" id="aDate" style="width:auto;" onchange="rAtt()"></div><div id="aList"></div></div></div>
@@ -82,11 +83,68 @@
   <label style="margin:0; font-size:12px; display:flex; align-items:center; gap:5px; cursor:pointer;">
     <input type="checkbox" id="showLeftChk" style="width:auto;" onchange="rStf()"> Show Left / Removed Workers
   </label>
-</div><div class="tw"><table><thead><tr><th>Name</th><th>Type</th><th>Rate</th><th>Rate History</th><th>Status</th><th>Action</th></tr></thead><tbody id="stBody"></tbody></table></div></div></div>
+</div>
+      <div class="tw"><table><thead><tr><th>Name</th><th>Type</th><th>Rate</th><th>Rate History</th><th>Status</th><th>Action</th></tr></thead><tbody id="stBody"></tbody></table></div></div></div>
     <div id="t-usr" class="hidden">
-      <div class="card"><div class="title">Google Sheet Live Sync</div><div class="grid"><div style="grid-column:span 2;"><label>Web App URL</label><input id="cUrl"></div><div><button class="btn bp" style="width:100%;" onclick="saveUrl()">Save & Sync</button></div></div><div style="margin-top:9px;display:flex;gap:6px;"><button class="btn bo sm" onclick="dlBak()">Download Backup</button><label class="btn bo sm" style="margin:0;cursor:pointer;">Restore Backup<input type="file" accept=".json" style="display:none;" onchange="rsBak(event)"></label></div></div>
-      <div class="card"><div class="title">Users & Permissions</div><div class="grid"><div><label>Name</label><input id="uN"></div><div><label>User ID</label><input id="uI"></div><div><label>PIN</label><input id="uP"></div></div><div class="perms"><label><input type="checkbox" id="pAtt" checked> Attendance</label><label><input type="checkbox" id="pSal"> Salary & Rates</label><label><input type="checkbox" id="pAdv"> Advance</label><label><input type="checkbox" id="pStf"> Workers & Rate</label><label><input type="checkbox" id="pUsr"> Users & Sync</label></div><button class="btn bs" onclick="saveU()">Save User</button><div class="tw" style="margin-top:12px;"><table><thead><tr><th>Name</th><th>ID</th><th>PIN</th><th>Permissions</th><th>Action</th></tr></thead><tbody id="uBody"></tbody></table></div></div>
+       <div class="card"><div class="title">Google Sheet Live Sync</div><div class="grid"><div style="grid-column:span 2;"><label>Web App URL</label><input id="cUrl"></div><div><button class="btn bp" style="width:100%;" onclick="saveUrl()">Save & Sync</button></div></div><div style="margin-top:9px;display:flex;gap:6px;"><button class="btn bo sm" onclick="dlBak()">Download Backup</button><label class="btn bo sm" style="margin:0;cursor:pointer;">Restore Backup<input type="file" accept=".json" style="display:none;" onchange="rsBak(event)"></label></div></div>
+      <div class="card"><div class="title">Users & Permissions</div><div class="grid"><div><label>Name</label><input id="uN"></div><div><label>User ID</label><input id="uI"></div><div><label>PIN</label><input id="uP"></div></div><div class="perms"><label><input type="checkbox" id="pAtt" checked> Attendance</label><label><input type="checkbox" id="pSal"> Salary & Rates</label><label><input type="checkbox" id="pAdv"> Advance</label><label><input type="checkbox" id="pStf"> Workers & Rate</label><label><input type="checkbox" id="pUsr"> Users & Sync</label><label><input type="checkbox" id="pCon"> Thekedar</label></div><button class="btn bs" onclick="saveU()">Save User</button><div class="tw" style="margin-top:12px;"><table><thead><tr><th>Name</th><th>ID</th><th>PIN</th><th>Permissions</th><th>Action</th></tr></thead><tbody id="uBody"></tbody></table></div></div>
     </div>
+    <div id="t-con" class="hidden">
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start;">
+    <div class="card">
+      <div class="title">1. Add Thekedar / Painter</div>
+      <div class="grid">
+        <div><label>Name</label><input id="cnN" placeholder="e.g. Raju Thekedar"></div>
+        <div><label>Role</label><select id="cnR"><option>Thekedar</option><option>Painter</option></select></div>
+        <div><label>Opening Bal (₹)</label><input type="number" id="cnOB" placeholder="0"></div>
+        <div><button class="btn bp" style="width:100%;" onclick="addConParty()">Add</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="title">2. Trailer / Work Item Rate List</div>
+      <div class="grid">
+        <div><label>Item Name</label><input id="ciN" placeholder="Tip Trailer / Flat Bed"></div>
+        <div><label>For Role</label><select id="ciR"><option>Thekedar</option><option>Painter</option></select></div>
+        <div><label>Default Rate (₹)</label><input type="number" id="ciP" placeholder="Rate"></div>
+        <div><button class="btn bs" style="width:100%;" onclick="addConItem()">Add Item</button></div>
+      </div>
+      <div id="ciList" style="margin-top:8px;font-size:11px;color:var(--m);"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="title">3. Add Trailer Work Entry</div>
+    <div class="grid">
+      <div><label>Date</label><input type="date" id="cwDate"></div>
+      <div><label>Thekedar / Painter</label><select id="cwParty" onchange="fillConItems()"></select></div>
+      <div><label>Trailer / Work Item</label><select id="cwItem" onchange="fillConRate()"></select></div>
+      <div><label>Trailer No. / Chassis</label><input id="cwTrl" placeholder="e.g. TRL-101"></div>
+      <div><label>Rate (₹)</label><input type="number" id="cwRate"></div>
+      <div><button class="btn bp" style="width:100%;" onclick="addConWork()">Save Work</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="title" style="color:var(--d);">4. Give Advance / Payment to Thekedar / Painter</div>
+    <div class="grid">
+      <div><label>Date</label><input type="date" id="cpDate"></div>
+      <div><label>Thekedar / Painter</label><select id="cpParty"></select></div>
+      <div><label>Amount Paid (₹)</label><input type="number" id="cpAmt"></div>
+      <div><label>Note (Cash / UPI / Trailer)</label><input id="cpNote"></div>
+      <div><button class="btn bw" style="width:100%;" onclick="addConPay()">Save Payment</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="title"><span>5. Thekedar & Painter Ledger (Click Name for Full Hisaab)</span></div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Name</th><th>Role</th><th>Opening</th><th>Total Work</th><th>Total Paid</th><th>Net Balance</th><th>Action</th></tr></thead>
+        <tbody id="conBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
   </div>
 </div>
 
@@ -128,6 +186,8 @@ function init() {
   document.getElementById("adDate").value = td;
   document.getElementById("adMon").value = cm;
   document.getElementById("stM").value = cm;
+  if (document.getElementById("cwDate")) document.getElementById("cwDate").value = td;
+  if (document.getElementById("cpDate")) document.getElementById("cpDate").value = td;
   if (document.getElementById("cUrl")) document.getElementById("cUrl").value = cUrl;
 
   syncCloud(false);
@@ -200,9 +260,9 @@ function login() {
   document.getElementById("app").classList.remove("hidden");
   document.getElementById("uBadge").textContent = f.name;
   let first = null;
-  ["att", "sal", "adv", "stf", "usr"].forEach(k => {
+  ["att", "sal", "adv", "stf", "usr", "con"].forEach(k => {
     const b = document.getElementById("b-" + k);
-    if (f.perms[k]) { b.classList.remove("hidden"); if (!first) first = k; } else b.classList.add("hidden");
+   if (f.perms[k] || (k === "con" && f.id === "admin")) { b.classList.remove("hidden"); if (!first) first = k; } else b.classList.add("hidden");
   });
   if (first) tab(first);
   syncCloud(false);
@@ -219,7 +279,7 @@ function logout() {
 }
 
 function tab(t) {
-  ["att", "sal", "adv", "stf", "usr"].forEach(k => {
+  ["att", "sal", "adv", "stf", "usr", "con"].forEach(k => {
     document.getElementById("t-" + k).classList.add("hidden");
     document.getElementById("b-" + k).classList.remove("active");
   });
@@ -238,6 +298,7 @@ function refresh() {
   }
   if (curU.perms.stf) rStf();
   if (curU.perms.usr) rUsr();
+  if (curU.perms.con || curU.id === "admin") rCon();
 }
 
 function fmtHM(dec) { const m = Math.round((dec || 0) * 60); return Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") + "m"; }
@@ -509,10 +570,138 @@ function updW() {
   saveDB(); document.getElementById("ewMod").classList.add("hidden"); rStf(); if (curU && curU.perms.sal) rSal();
 }
 
-function saveU() { const name = document.getElementById("uN").value.trim(), id = document.getElementById("uI").value.trim().toLowerCase(), pin = document.getElementById("uP").value.trim(); if (!name || !id || !pin) return alert("User details bharein."); const perms = { att: document.getElementById("pAtt").checked, sal: document.getElementById("pSal").checked, adv: document.getElementById("pAdv").checked, stf: document.getElementById("pStf").checked, usr: document.getElementById("pUsr").checked }; const i = db.users.findIndex(x => x.id.toLowerCase() === id); if (i >= 0) db.users[i] = { id, name, pin, perms }; else db.users.push({ id, name, pin, perms }); document.getElementById("uN").value = ""; document.getElementById("uI").value = ""; document.getElementById("uP").value = ""; saveDB(); rUsr(); }
+function saveU() { const name = document.getElementById("uN").value.trim(), id = document.getElementById("uI").value.trim().toLowerCase(), pin = document.getElementById("uP").value.trim(); if (!name || !id || !pin) return alert("User details bharein."); const perms = { att: document.getElementById("pAtt").checked, sal: document.getElementById("pSal").checked, adv: document.getElementById("pAdv").checked, stf: document.getElementById("pStf").checked, usr: document.getElementById("pUsr").checked, con: document.getElementById("pCon").checked }; const i = db.users.findIndex(x => x.id.toLowerCase() === id); if (i >= 0) db.users[i] = { id, name, pin, perms }; else db.users.push({ id, name, pin, perms }); document.getElementById("uN").value = ""; document.getElementById("uI").value = ""; document.getElementById("uP").value = ""; saveDB(); rUsr(); }
 function rUsr() { const tb = document.getElementById("uBody"); tb.innerHTML = ""; db.users.forEach(u => { const p = Object.keys(u.perms).filter(k => u.perms[k]).join(", "); tb.innerHTML += `<tr><td><b>${u.name}</b></td><td>${u.id}</td><td>${u.pin}</td><td>${p}</td><td>${u.id !== "admin" ? `<button class="btn bd sm" onclick="delU('${u.id}')">Del</button>` : "Admin"}</td></tr>`; }); }
 function delU(id) { if (confirm("Remove user?")) { db.users = db.users.filter(x => x.id !== id); saveDB(); rUsr(); } }
+function ensureConDB() {
+  if (!db.conParties) db.conParties = [];
+  if (!db.conItems) db.conItems = [
+    { id: "ci1", name: "Tip Trailer", role: "Thekedar", rate: 0 },
+    { id: "ci2", name: "Flat Bed", role: "Thekedar", rate: 0 },
+    { id: "ci3", name: "Side Wall", role: "Thekedar", rate: 0 },
+    { id: "ci4", name: "Full Trailer Paint", role: "Painter", rate: 0 }
+  ];
+  if (!db.conWorks) db.conWorks = [];
+  if (!db.conPays) db.conPays = [];
+}
 
+function addConParty() {
+  ensureConDB();
+  const name = document.getElementById("cnN").value.trim(), role = document.getElementById("cnR").value, openBal = Number(document.getElementById("cnOB").value || 0);
+  if (!name) return alert("Naam bharein.");
+  db.conParties.push({ id: "cp" + Date.now(), name, role, openBal });
+  document.getElementById("cnN").value = ""; document.getElementById("cnOB").value = "";
+  saveDB(); rCon();
+}
+
+function addConItem() {
+  ensureConDB();
+  const name = document.getElementById("ciN").value.trim(), role = document.getElementById("ciR").value, rate = Number(document.getElementById("ciP").value || 0);
+  if (!name) return alert("Item ka naam bharein.");
+  db.conItems.push({ id: "ci" + Date.now(), name, role, rate });
+  document.getElementById("ciN").value = ""; document.getElementById("ciP").value = "";
+  saveDB(); rCon();
+}
+
+function delConItem(id) {
+  if (confirm("Item delete karein?")) { db.conItems = db.conItems.filter(x => x.id !== id); saveDB(); rCon(); }
+}
+
+function fillConItems() {
+  ensureConDB();
+  const pid = document.getElementById("cwParty").value, p = db.conParties.find(x => x.id === pid);
+  const sel = document.getElementById("cwItem");
+  if (!p) { sel.innerHTML = ""; return; }
+  const items = db.conItems.filter(x => x.role === p.role);
+  sel.innerHTML = `<option value="">-- Select Item --</option>` + items.map(i => `<option value="${i.id}">${i.name} (₹${i.rate})</option>`).join("");
+  document.getElementById("cwRate").value = "";
+}
+
+function fillConRate() {
+  const iid = document.getElementById("cwItem").value, it = db.conItems.find(x => x.id === iid);
+  if (it) document.getElementById("cwRate").value = it.rate || "";
+}
+
+function addConWork() {
+  ensureConDB();
+  const date = document.getElementById("cwDate").value, partyId = document.getElementById("cwParty").value;
+  const iid = document.getElementById("cwItem").value, it = db.conItems.find(x => x.id === iid);
+  const itemName = it ? it.name : "Custom Work", trailer = document.getElementById("cwTrl").value.trim(), rate = Number(document.getElementById("cwRate").value || 0);
+  if (!date || !partyId || !trailer || !rate) return alert("Party, Trailer No. aur Rate bharein.");
+  db.conWorks.push({ id: "cw" + Date.now(), date, partyId, itemName, trailer, rate });
+  document.getElementById("cwTrl").value = ""; document.getElementById("cwRate").value = "";
+  saveDB(); rCon();
+}
+
+function addConPay() {
+  ensureConDB();
+  const date = document.getElementById("cpDate").value, partyId = document.getElementById("cpParty").value;
+  const amount = Number(document.getElementById("cpAmt").value || 0), note = document.getElementById("cpNote").value.trim();
+  if (!date || !partyId || !amount) return alert("Party aur Amount bharein.");
+  db.conPays.push({ id: "pay" + Date.now(), date, partyId, amount, note });
+  document.getElementById("cpAmt").value = ""; document.getElementById("cpNote").value = "";
+  saveDB(); rCon();
+}
+
+function rCon() {
+  ensureConDB();
+  const opts = db.conParties.map(p => `<option value="${p.id}">${p.name} (${p.role})</option>`).join("");
+  document.getElementById("cwParty").innerHTML = opts;
+  document.getElementById("cpParty").innerHTML = opts;
+  fillConItems();
+
+  document.getElementById("ciList").innerHTML = "<b>Saved Items:</b> " + db.conItems.map(i => `<span style="background:#f1f5f9;padding:2px 6px;border-radius:4px;margin-right:4px;display:inline-block;margin-bottom:3px;">${i.name} [${i.role}]: ₹${i.rate} <b style="color:red;cursor:pointer;" onclick="delConItem('${i.id}')">×</b></span>`).join("");
+
+  const tb = document.getElementById("conBody"); tb.innerHTML = "";
+  db.conParties.forEach(p => {
+    const totW = db.conWorks.filter(w => w.partyId === p.id).reduce((s, w) => s + Number(w.rate || 0), 0);
+    const totP = db.conPays.filter(x => x.partyId === p.id).reduce((s, x) => s + Number(x.amount || 0), 0);
+    const bal = (p.openBal || 0) + totW - totP;
+    tb.innerHTML += `<tr><td><b style="color:var(--p);cursor:pointer;text-decoration:underline;" onclick="openConLedger('${p.id}')">${p.name}</b></td><td>${p.role}</td><td>₹${p.openBal || 0}</td><td style="color:var(--p)">+₹${totW}</td><td style="color:var(--d)">-₹${totP}</td><td><b style="color:${bal>=0?'var(--ok)':'var(--d)'}">₹${bal}</b></td><td><button class="btn bo sm" onclick="openConLedger('${p.id}')">Ledger</button></td></tr>`;
+  });
+}
+
+function openConLedger(pid) {
+  ensureConDB();
+  const p = db.conParties.find(x => x.id === pid);
+  const works = db.conWorks.filter(w => w.partyId === pid).sort((a, b) => b.date.localeCompare(a.date));
+  const pays = db.conPays.filter(x => x.partyId === pid).sort((a, b) => b.date.localeCompare(a.date));
+  const totW = works.reduce((s, w) => s + Number(w.rate || 0), 0);
+  const totP = pays.reduce((s, x) => s + Number(x.amount || 0), 0);
+  const bal = (p.openBal || 0) + totW - totP;
+
+  const wRows = works.map(w => `<tr><td>${w.date}</td><td><b>${w.trailer}</b> (${w.itemName})</td><td>₹${w.rate}</td><td><button class="btn bd sm" onclick="delConEntry('W','${w.id}','${pid}')">×</button></td></tr>`).join("");
+  const pRows = pays.map(x => `<tr><td>${x.date}</td><td>₹${x.amount}</td><td>${x.note || '-'}</td><td><button class="btn bd sm" onclick="delConEntry('P','${x.id}','${pid}')">×</button></td></tr>`).join("");
+  const slip = `*${p.role} Ledger: ${p.name}*\nOpening Bal: ₹${p.openBal || 0}\nTotal Trailers Work: +₹${totW}\nTotal Paid/Advance: -₹${totP}\n*Net Balance: ₹${bal}*`;
+
+  const mod = document.querySelector("#ewMod .modal"); mod.style.maxWidth = "560px";
+  mod.innerHTML = `
+    <h3 style="margin-top:0;color:var(--p);">📒 ${p.name} (${p.role}) - Ledger</h3>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#f8fafc;padding:8px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:10px;text-align:center;font-size:11px;">
+      <div><span>Opening</span><br><b>₹${p.openBal || 0}</b></div>
+      <div><span>Total Work</span><br><b style="color:var(--p);">+₹${totW}</b></div>
+      <div><span>Total Paid</span><br><b style="color:var(--d);">-₹${totP}</b></div>
+      <div><span>Balance</span><br><b style="color:${bal>=0?'var(--ok)':'var(--d)'};">₹${bal}</b></div>
+    </div>
+    <div style="max-height:300px;overflow-y:auto;">
+      <h4 style="margin:6px 0;font-size:13px;">🚛 Trailers / Work Done (${works.length})</h4>
+      <table><thead><tr><th>Date</th><th>Trailer & Item</th><th>Rate</th><th></th></tr></thead><tbody>${wRows || '<tr><td colspan="4">Koi work entry nahi hai</td></tr>'}</tbody></table>
+      <h4 style="margin:14px 0 6px;font-size:13px;color:var(--d);">💸 Advance & Payments (${pays.length})</h4>
+      <table><thead><tr><th>Date</th><th>Amount</th><th>Note</th><th></th></tr></thead><tbody>${pRows || '<tr><td colspan="4">Koi payment entry nahi hai</td></tr>'}</tbody></table>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:12px;">
+      <button class="btn bs sm" onclick="navigator.clipboard.writeText(\`${slip}\`);alert('WhatsApp ke liye copy ho gaya!')">📋 Copy for WhatsApp</button>
+      <button class="btn bp" onclick="document.getElementById('ewMod').classList.add('hidden')">Close</button>
+    </div>`;
+  document.getElementById("ewMod").classList.remove("hidden");
+}
+
+function delConEntry(type, id, pid) {
+  if (!confirm("Delete entry?")) return;
+  if (type === "W") db.conWorks = db.conWorks.filter(x => x.id !== id);
+  else db.conPays = db.conPays.filter(x => x.id !== id);
+  saveDB(); rCon(); openConLedger(pid);
+}
 function dlBak() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type: "application/json" })); a.download = "Attendance_Backup.json"; a.click(); }
 function rsBak(e) { const r = new FileReader(); r.onload = ev => { try { db = JSON.parse(ev.target.result); isCloudReady = true; saveDB(); refresh(); alert("Restored!"); } catch (err) { alert("Invalid file"); } }; r.readAsText(e.target.files[0]); }
 
