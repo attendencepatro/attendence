@@ -53,7 +53,6 @@
     <div style="margin-bottom:14px;"><label>PIN</label><input type="password" id="lPin" placeholder="Enter PIN" autocomplete="new-password"></div>
     <button class="btn bp" style="width:100%;padding:10px;" onclick="login()">Login</button>
     <div id="lErr" style="color:var(--d);font-size:12px;margin-top:8px;text-align:center;"></div>
-    
   </div>
 </div>
 
@@ -61,7 +60,7 @@
   <header>
     <h1>Attendance & Salary Pro</h1>
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-      <span id="syncTxt" class="badge">Offline</span>
+      <span id="syncTxt" class="badge">Syncing...</span>
       <button class="btn bo sm" onclick="syncCloud(true)">Sync</button>
       <span id="uBadge" class="badge"></span>
       <button class="btn bd sm" onclick="logout()">Logout</button>
@@ -76,7 +75,7 @@
   </nav>
   <div class="wrap">
     <div id="t-att"><div class="card"><div class="title"><span>Daily Attendance (Lunch Excluded, 8h + 1x OT)</span><input type="date" id="aDate" style="width:auto;" onchange="rAtt()"></div><div id="aList"></div></div></div>
-    <div id="t-sal" class="hidden"><div class="card"><div class="title"><span>Month-Wise Salary</span><div style="display:flex;gap:6px;"><input type="month" id="sMonth" style="width:auto;" onchange="rSal()"><button class="btn bs sm" onclick="expCSV()">Export Excel</button></div></div><div class="tw"><table><thead><tr><th>Worker</th><th>Type</th><th>Effective Rate</th><th>P / HD</th><th>Net Hrs</th><th>Reg Hrs</th><th>OT (1x)</th><th>Gross</th><th>Advance</th><th>Net Pay</th></tr></thead><tbody id="sBody"></tbody></table></div></div></div>
+    <div id="t-sal" class="hidden"><div class="card"><div class="title"><span>Month-Wise Salary (Click Name for Ledger)</span><div style="display:flex;gap:6px;"><input type="month" id="sMonth" style="width:auto;" onchange="rSal()"><button class="btn bs sm" onclick="expCSV()">Export Excel</button></div></div><div class="tw"><table><thead><tr><th>Worker</th><th>Type</th><th>Effective Rate</th><th>P / HD</th><th>Net Hrs</th><th>Reg Hrs</th><th>OT (1x)</th><th>Gross</th><th>Advance</th><th>Net Pay</th></tr></thead><tbody id="sBody"></tbody></table></div></div></div>
     <div id="t-adv" class="hidden"><div class="card"><div class="title">Add Advance / Kharcha</div><div class="grid"><div><label>Date</label><input type="date" id="adDate"></div><div><label>Worker</label><select id="adW"></select></div><div><label>Amount (₹)</label><input type="number" id="adAmt"></div><div><label>Note</label><input id="adNote"></div><div><button class="btn bp" style="width:100%;" onclick="addAdv()">Save</button></div></div></div><div class="card"><div class="title"><span>Advance History</span><input type="month" id="adMon" style="width:auto;" onchange="rAdv()"></div><div class="tw"><table><thead><tr><th>Date</th><th>Worker</th><th>Amount</th><th>Note</th><th>Action</th></tr></thead><tbody id="adBody"></tbody></table></div></div></div>
     <div id="t-stf" class="hidden"><div class="card"><div class="title">Add Worker</div><div class="grid"><div><label>Name</label><input id="stN"></div><div><label>Type</label><select id="stT"><option>Per Day</option><option>Monthly</option><option>Per Visit</option></select></div><div><label>Rate (₹)</label><input type="number" id="stR"></div><div><label>Effective Month</label><input type="month" id="stM"></div><div><button class="btn bp" style="width:100%;" onclick="addW()">Add</button></div></div></div><div class="card"><div class="title">
   <span>Workers & Rate History</span>
@@ -85,97 +84,121 @@
   </label>
 </div><div class="tw"><table><thead><tr><th>Name</th><th>Type</th><th>Rate</th><th>Rate History</th><th>Status</th><th>Action</th></tr></thead><tbody id="stBody"></tbody></table></div></div></div>
     <div id="t-usr" class="hidden">
-      <div class="card"><div class="title">Google Sheet Live Sync</div><div class="grid"><div style="grid-column:span 2;"><label>Web App URL</label><input id="cUrl" placeholder="https://google.com"></div><div><button class="btn bp" style="width:100%;" onclick="saveUrl()">Save & Sync</button></div></div><div style="margin-top:9px;display:flex;gap:6px;"><button class="btn bo sm" onclick="dlBak()">Download Backup</button><label class="btn bo sm" style="margin:0;cursor:pointer;">Restore Backup<input type="file" accept=".json" style="display:none;" onchange="rsBak(event)"></label></div></div>
+      <div class="card"><div class="title">Google Sheet Live Sync</div><div class="grid"><div style="grid-column:span 2;"><label>Web App URL</label><input id="cUrl"></div><div><button class="btn bp" style="width:100%;" onclick="saveUrl()">Save & Sync</button></div></div><div style="margin-top:9px;display:flex;gap:6px;"><button class="btn bo sm" onclick="dlBak()">Download Backup</button><label class="btn bo sm" style="margin:0;cursor:pointer;">Restore Backup<input type="file" accept=".json" style="display:none;" onchange="rsBak(event)"></label></div></div>
       <div class="card"><div class="title">Users & Permissions</div><div class="grid"><div><label>Name</label><input id="uN"></div><div><label>User ID</label><input id="uI"></div><div><label>PIN</label><input id="uP"></div></div><div class="perms"><label><input type="checkbox" id="pAtt" checked> Attendance</label><label><input type="checkbox" id="pSal"> Salary & Rates</label><label><input type="checkbox" id="pAdv"> Advance</label><label><input type="checkbox" id="pStf"> Workers & Rate</label><label><input type="checkbox" id="pUsr"> Users & Sync</label></div><button class="btn bs" onclick="saveU()">Save User</button><div class="tw" style="margin-top:12px;"><table><thead><tr><th>Name</th><th>ID</th><th>PIN</th><th>Permissions</th><th>Action</th></tr></thead><tbody id="uBody"></tbody></table></div></div>
     </div>
   </div>
 </div>
 
-<div id="ewMod" class="mbg hidden"><div class="modal"><h3 style="margin-top:0;">Edit Worker / Change Rate</h3><input type="hidden" id="ewId"><div style="margin-bottom:8px;"><label>Name</label><input id="ewN"></div><div style="margin-bottom:8px;"><label>Status</label><select id="ewA"><option value="true">Active</option><option value="false">Inactive</option></select></div><hr><div style="margin-bottom:8px;"><label>New Type</label><select id="ewT"><option>Per Day</option><option>Monthly</option><option>Per Visit</option></select></div><div style="margin-bottom:8px;"><label>New Rate (₹)</label><input type="number" id="ewR"></div><div style="margin-bottom:12px;"><label>Effective From Month</label><input type="month" id="ewM"></div><div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn bo" onclick="document.getElementById('ewMod').classList.add('hidden')">Cancel</button><button class="btn bp" onclick="updW()">Save</button></div></div></div>
+<div id="ewMod" class="mbg hidden"><div class="modal"></div></div>
 <div id="shMod" class="mbg hidden"><div class="modal" id="shBody"></div></div>
 <script>
-const DB_K = "ATT_PRO_V2", URL_K = "ATT_URL_V2";
+const DB_K = "ATT_PRO_V3", URL_K = "ATT_URL_V3";
+const REAL_URL = "https://script.google.com/macros/s/AKfycbyohj1ItSKiE_7qUHFI-KyeE5Yrv6yV-OWbZaKtTxYvweY1Y85Zqp22ohZ6WsJXO8HJ/exec";
+
 let db = {
-  workers: [
-    { id: "w1", name: "Rahul Sharma", active: true, rates: [{ effMonth: "2026-01", type: "Per Day", rate: 800 }] },
-    { id: "w2", name: "Suresh Verma", active: true, rates: [{ effMonth: "2026-01", type: "Monthly", rate: 24000 }] }
-  ],
-  attendance: {}, advances: [],
+  workers: [],
+  attendance: {},
+  advances: [],
   users: [
-    { id: "admin", name: "Owner / Admin", pin: "1234", perms: { att: true, sal: true, adv: true, stf: true, usr: true } },
-    { id: "sup1", name: "Supervisor 1", pin: "1111", perms: { att: true, sal: false, adv: false, stf: false, usr: false } }
+    { id: "admin", name: "Owner / Admin", pin: "1234", perms: { att: true, sal: true, adv: true, stf: true, usr: true } }
   ]
 };
-  
-let curU = null, cUrl = localStorage.getItem(URL_K) || "https://script.google.com/macros/s/AKfycbyohj1ItSKiE_7qUHFI-KyeE5Yrv6yV-OWbZaKtTxYvweY1Y85Zqp22ohZ6WsJXO8HJ/exec";
+
+let curU = null;
+let cUrl = REAL_URL;
+let isCloudReady = false;
+let isSaving = false;
+let editRow = {};
+
 function init() {
-  try { const s = JSON.parse(localStorage.getItem(DB_K)); if (s && s.users && s.users.length) db = s; } catch (e) {}
+  localStorage.setItem(URL_K, REAL_URL);
+  cUrl = REAL_URL;
+  try {
+    const s = JSON.parse(localStorage.getItem(DB_K));
+    if (s && s.workers && s.workers.length) {
+      db = s;
+      isCloudReady = true;
+    }
+  } catch (e) {}
+
   const td = new Date().toISOString().slice(0, 10), cm = td.slice(0, 7);
-  document.getElementById("aDate").value = td; document.getElementById("sMonth").value = cm;
-  document.getElementById("adDate").value = td; document.getElementById("adMon").value = cm; document.getElementById("stM").value = cm;
+  document.getElementById("aDate").value = td;
+  document.getElementById("sMonth").value = cm;
+  document.getElementById("adDate").value = td;
+  document.getElementById("adMon").value = cm;
+  document.getElementById("stM").value = cm;
   if (document.getElementById("cUrl")) document.getElementById("cUrl").value = cUrl;
-  document.getElementById("syncTxt").textContent = cUrl ? "Cloud Linked" : "Offline";
-  if (cUrl) syncCloud(false);
+
+  syncCloud(false);
 }
 
-let isSaving = false;
-
 function saveDB() {
-  if (db.workers.length === 2 && db.workers[0].name === "Rahul Sharma") return; // Dummy data ko cloud par save hone se rokega
+  if (!isCloudReady || !db.workers.length) return;
   localStorage.setItem(DB_K, JSON.stringify(db));
-  if (cUrl) {
-    isSaving = true;
-    document.getElementById("syncTxt").textContent = "Saving...";
-    fetch(cUrl, {
-      method: "POST",
-      mode: "no-cors",
-      headers: { "Content-Type": "text/plain" },
-      body: JSON.stringify(db)
-    })
-    .then(() => {
-      document.getElementById("syncTxt").textContent = "Synced Live";
-      setTimeout(() => { isSaving = false; }, 3000);
-    })
-    .catch(() => {
-      isSaving = false;
-      document.getElementById("syncTxt").textContent = "Sync Error";
-    });
-  }
+  isSaving = true;
+  document.getElementById("syncTxt").textContent = "Saving...";
+
+  fetch(cUrl, {
+    method: "POST",
+    body: JSON.stringify(db)
+  })
+  .then(r => r.text())
+  .then(() => {
+    document.getElementById("syncTxt").textContent = "Synced Live";
+    setTimeout(() => { isSaving = false; }, 2500);
+  })
+  .catch(() => {
+    fetch(cUrl, { method: "POST", mode: "no-cors", body: JSON.stringify(db) })
+      .then(() => {
+        document.getElementById("syncTxt").textContent = "Synced Live";
+        setTimeout(() => { isSaving = false; }, 2500);
+      })
+      .catch(() => {
+        isSaving = false;
+        document.getElementById("syncTxt").textContent = "Sync Error";
+      });
+  });
 }
 
 function syncCloud(al) {
-  if (isSaving) return; // Jab data save ho raha ho toh purana data mat kheecho
-  if (!cUrl) return al && alert("Pehle Tab 5 mein Google Sheet Web App URL save karein.");
+  if (isSaving) return;
   document.getElementById("syncTxt").textContent = "Syncing...";
-  fetch(cUrl + "?t=" + Date.now()) // Mobile cache rokne ke liye
+  fetch(cUrl + "?t=" + Date.now())
     .then(r => r.json())
     .then(d => {
       if (d && d.users && d.users.length) {
         db = d;
+        isCloudReady = true;
         localStorage.setItem(DB_K, JSON.stringify(db));
         if (curU) refresh();
         document.getElementById("syncTxt").textContent = "Synced Live";
         if (al) alert("Data sync ho gaya!");
       } else {
-        saveDB();
+        document.getElementById("syncTxt").textContent = "Sheet Empty";
       }
     })
     .catch(() => {
       document.getElementById("syncTxt").textContent = "Sync Failed";
-      if (al) alert("Sync fail! Internet aur URL check karein.");
+      if (al) alert("Sync fail! Internet check karein.");
     });
 }
 
-function saveUrl() { cUrl = document.getElementById("cUrl").value.trim(); localStorage.setItem(URL_K, cUrl); if (cUrl) syncCloud(true); }
+function saveUrl() {
+  const val = document.getElementById("cUrl").value.trim();
+  if (val) { cUrl = val; localStorage.setItem(URL_K, cUrl); syncCloud(true); }
+}
 
 function login() {
   const u = document.getElementById("lUser").value.trim().toLowerCase(), p = document.getElementById("lPin").value.trim();
   const f = db.users.find(x => x.id.toLowerCase() === u && x.pin === p);
-  if (!f) return document.getElementById("lErr").textContent = "Galat User ID ya PIN!";
+  if (!f) return document.getElementById("lErr").textContent = "Galat User ID ya PIN (ya 2 sec ruk kar dabaye)!";
   curU = f;
-  sessionStorage.setItem("ATT_LOGGED_USER", f.id); sessionStorage.setItem("ATT_LAST_ACT", Date.now());
+  sessionStorage.setItem("ATT_LOGGED_USER", f.id);
+  sessionStorage.setItem("ATT_LAST_ACT", Date.now());
   document.getElementById("lErr").textContent = "";
-  document.getElementById("loginScreen").classList.add("hidden"); document.getElementById("app").classList.remove("hidden");
+  document.getElementById("loginScreen").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
   document.getElementById("uBadge").textContent = f.name;
   let first = null;
   ["att", "sal", "adv", "stf", "usr"].forEach(k => {
@@ -183,17 +206,26 @@ function login() {
     if (f.perms[k]) { b.classList.remove("hidden"); if (!first) first = k; } else b.classList.add("hidden");
   });
   if (first) tab(first);
+  syncCloud(false);
 }
 
 function logout() {
-  curU = null; sessionStorage.removeItem("ATT_LOGGED_USER"); sessionStorage.removeItem("ATT_LAST_ACT");
-  document.getElementById("lUser").value = ""; document.getElementById("lPin").value = "";
-  document.getElementById("app").classList.add("hidden"); document.getElementById("loginScreen").classList.remove("hidden");
+  curU = null;
+  sessionStorage.removeItem("ATT_LOGGED_USER");
+  sessionStorage.removeItem("ATT_LAST_ACT");
+  document.getElementById("lUser").value = "";
+  document.getElementById("lPin").value = "";
+  document.getElementById("app").classList.add("hidden");
+  document.getElementById("loginScreen").classList.remove("hidden");
 }
 
 function tab(t) {
-  ["att", "sal", "adv", "stf", "usr"].forEach(k => { document.getElementById("t-" + k).classList.add("hidden"); document.getElementById("b-" + k).classList.remove("active"); });
-  document.getElementById("t-" + t).classList.remove("hidden"); document.getElementById("b-" + t).classList.add("active");
+  ["att", "sal", "adv", "stf", "usr"].forEach(k => {
+    document.getElementById("t-" + k).classList.add("hidden");
+    document.getElementById("b-" + k).classList.remove("active");
+  });
+  document.getElementById("t-" + t).classList.remove("hidden");
+  document.getElementById("b-" + t).classList.add("active");
   refresh();
 }
 
@@ -201,7 +233,10 @@ function refresh() {
   if (!curU) return;
   if (curU.perms.att) rAtt();
   if (curU.perms.sal) rSal();
-  if (curU.perms.adv) { document.getElementById("adW").innerHTML = db.workers.filter(w => w.active).map(w => `<option value="${w.id}">${w.name}</option>`).join(""); rAdv(); }
+  if (curU.perms.adv) {
+    document.getElementById("adW").innerHTML = db.workers.filter(w => w.active).map(w => `<option value="${w.id}">${w.name}</option>`).join("");
+    rAdv();
+  }
   if (curU.perms.stf) rStf();
   if (curU.perms.usr) rUsr();
 }
@@ -227,6 +262,7 @@ function calcH(r, isMonthly) {
   let st = effReg >= 8 ? "Present" : (effReg > 0 ? "Half Day" : "Absent");
   return { net, reg: effReg, ot, lun, st, short };
 }
+
 function getRate(w, m) {
   const s = [...w.rates].sort((a, b) => a.effMonth.localeCompare(b.effMonth));
   let ch = s[0];
@@ -234,16 +270,14 @@ function getRate(w, m) {
   return ch;
 }
 
-let editRow = {};
-
 function toggleEdit(id) {
   const k = document.getElementById("aDate").value + "_" + id;
   editRow[k] = !editRow[k];
   rAtt();
 }
-
-function rAtt() {
+  function rAtt() {
   const dt = document.getElementById("aDate").value, el = document.getElementById("aList"), m = dt.slice(0, 7);
+  if (!db.workers.length) { el.innerHTML = "<p style='text-align:center;color:#64748b;'>Google Sheet se data load ho raha hai...</p>"; return; }
   el.innerHTML = "";
   db.workers.filter(w => w.active).forEach(w => {
     const k = dt + "_" + w.id;
@@ -271,7 +305,8 @@ function pNow(id, f) { const n = new Date(); setP(id, f, String(n.getHours()).pa
 function setP(id, f, v) { const k = document.getElementById("aDate").value + "_" + id; if (!db.attendance[k]) db.attendance[k] = { in: "", lOut: "", lIn: "", out: "", visit: false, leave: false, leaveType: "" }; db.attendance[k][f] = v; saveDB(); rAtt(); }
 function setVisit(id, isPresent) { const k = document.getElementById("aDate").value + "_" + id; if (!db.attendance[k]) db.attendance[k] = { in: "", lOut: "", lIn: "", out: "", visit: false, leave: false, leaveType: "" }; db.attendance[k].visit = isPresent; db.attendance[k].leave = false; db.attendance[k].leaveType = ""; saveDB(); rAtt(); }
 function setLeave(id, activeFlag, lType) { const k = document.getElementById("aDate").value + "_" + id; if (!db.attendance[k]) db.attendance[k] = { in: "", lOut: "", lIn: "", out: "", visit: false, leave: false, leaveType: "" }; db.attendance[k].leave = activeFlag; db.attendance[k].leaveType = activeFlag ? lType : ""; db.attendance[k].leavePay = "none"; if (activeFlag) { db.attendance[k].in = ""; db.attendance[k].lOut = ""; db.attendance[k].lIn = ""; db.attendance[k].out = ""; db.attendance[k].visit = false; } saveDB(); rAtt(); }
-  function rSal() {
+
+function rSal() {
   const m = document.getElementById("sMonth").value, tb = document.getElementById("sBody"), [yy, mm] = m.split("-").map(Number), dim = new Date(yy, mm, 0).getDate();
   tb.innerHTML = "";
   db.workers.forEach(w => {
@@ -295,31 +330,11 @@ function setLeave(id, activeFlag, lType) { const k = document.getElementById("aD
     const totLR = lvCnt + rstCnt;
     const revBtn = (rt.type !== "Per Visit" && shortCnt > 0) ? `<br><button class="btn bw sm" style="margin-top:4px;" onclick="openShort('${w.id}','${m}')">⚠️ ${shortCnt} Short Day(s)</button>` : "";
     const lvBtn = totLR > 0 ? `<br><button class="btn bp sm" style="margin-top:4px;" onclick="openLeave('${w.id}','${m}')">🏥 ${lvCnt} Leave / ${rstCnt} Rest</button>` : "";
-    const detBtn = `<br><button class="btn bo sm" style="margin-top:4px;" onclick="openDays('${w.id}','${m}')">📋 Day Details</button>`;
-    tb.innerHTML += `<tr><td><b style="color:var(--p);cursor:pointer;text-decoration:underline;" onclick="openWorkerReport('${w.id}','${m}')">${w.name}</b>${revBtn}${lvBtn}</td><td>${rt.type}</td><td>${rateTxt}</td><td>${breakdownTxt}</td><td>${rt.type === "Per Visit" ? "-" : fmtHM(nh)}</td><td>${rt.type === "Per Visit" ? "-" : fmtHM(rh + paidLvDays * 8)}</td><td>${rt.type === "Per Visit" ? "-" : fmtHM(oh)}</td><td>₹${Math.round(gr)}</td><td style="color:var(--d)">-₹${Math.round(adv)}</td><td><b style="color:var(--ok)">₹${Math.round(net)}</b></td></tr>`;    });
-}
-function openDays(wid, m) {
-  const w = db.workers.find(x => x.id === wid), rt = getRate(w, m);
-  let html = `<h3 style="margin-top:0;">Daily Report: ${w.name} (${m})</h3><div style="max-height:320px;overflow-y:auto;">`;
-  Object.keys(db.attendance).sort().forEach(k => {
-    if (k.startsWith(m) && k.endsWith("_" + wid)) {
-      const r = db.attendance[k], dt = k.split("_")[0];
-      if (r.leave) {
-        html += `<div style="padding:6px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;"><b>${dt}</b>: <span class="pill hd">${r.leaveType === 'rest' ? 'Rest' : 'Leave'}</span></div>`;
-      } else if (rt.type === "Per Visit") {
-        html += `<div style="padding:6px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;"><b>${dt}</b>: <span class="pill ${r.visit ? 'ok' : 'ab'}">${r.visit ? 'Present' : 'Absent'}</span></div>`;
-      } else {
-        const c = calcH(r, rt.type === "Monthly");
-        const cls = c.st === "Present" ? "ok" : (c.st === "Half Day" ? "hd" : "ab");
-        html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-bottom:1px solid #e2e8f0;font-size:12px;"><div><b>${dt}</b> <span class="pill ${cls}">${c.st}</span></div><div>Reg: <b>${fmtHM(c.reg)}</b> | OT: <b>${fmtHM(c.ot)}</b></div></div>`;
-      }
-    }
+    tb.innerHTML += `<tr><td><b style="color:var(--p);cursor:pointer;text-decoration:underline;" onclick="openWorkerReport('${w.id}','${m}')">${w.name}</b>${revBtn}${lvBtn}</td><td>${rt.type}</td><td>${rateTxt}</td><td>${breakdownTxt}</td><td>${rt.type === "Per Visit" ? "-" : fmtHM(nh)}</td><td>${rt.type === "Per Visit" ? "-" : fmtHM(rh + paidLvDays * 8)}</td><td>${rt.type === "Per Visit" ? "-" : fmtHM(oh)}</td><td>₹${Math.round(gr)}</td><td style="color:var(--d)">-₹${Math.round(adv)}</td><td><b style="color:var(--ok)">₹${Math.round(net)}</b></td></tr>`;
   });
-  html += `</div><div style="text-align:right;margin-top:10px;"><button class="btn bp" onclick="document.getElementById('ewMod').classList.add('hidden')">Close</button></div>`;
-  document.querySelector("#ewMod .modal").innerHTML = html;
-  document.getElementById("ewMod").classList.remove("hidden");
 }
-  function getDayEarn(w, dt) {
+
+function getDayEarn(w, dt) {
   const m = dt.slice(0, 7), [yy, mm] = m.split("-").map(Number), dim = new Date(yy, mm, 0).getDate();
   const rt = getRate(w, m), hr = rt.type === "Per Visit" ? 0 : (rt.type === "Per Day" ? (rt.rate / 8) : ((rt.rate / dim) / 8));
   const rec = db.attendance[dt + "_" + w.id];
@@ -338,39 +353,24 @@ function openWorkerReport(wid, m, fDt, tDt) {
   const w = db.workers.find(x => x.id === wid);
   if (!fDt || !tDt) {
     const [yy, mm] = m.split("-").map(Number), lastD = new Date(yy, mm, 0).getDate();
-    fDt = `${m}-01`;
-    tDt = `${m}-${String(lastD).padStart(2, "0")}`;
-  } else {
-    m = fDt.slice(0, 7);
-  }
+    fDt = `${m}-01`; tDt = `${m}-${String(lastD).padStart(2, "0")}`;
+  } else { m = fDt.slice(0, 7); }
 
-  // 1. From Date (fDt) se pehle ka Opening Balance
   let prevEarn = 0, prevAdv = 0;
-  Object.keys(db.attendance).forEach(k => {
-    if (k.endsWith("_" + wid)) {
-      const dt = k.split("_")[0];
-      if (dt < fDt) prevEarn += getDayEarn(w, dt);
-    }
-  });
-  db.advances.forEach(a => {
-    if (a.workerId === wid && a.date < fDt) prevAdv += Number(a.amount || 0);
-  });
+  Object.keys(db.attendance).forEach(k => { if (k.endsWith("_" + wid)) { const dt = k.split("_")[0]; if (dt < fDt) prevEarn += getDayEarn(w, dt); } });
+  db.advances.forEach(a => { if (a.workerId === wid && a.date < fDt) prevAdv += Number(a.amount || 0); });
   const openBal = Math.round((w.openBal || 0) + prevEarn - prevAdv);
 
-  // 2. Selected Date Range (fDt se tDt) ka data
   let attRows = "", advRows = "", rangeEarn = 0, totAdv = 0;
-
   Object.keys(db.attendance).sort().forEach(k => {
     if (k.endsWith("_" + wid)) {
       const dt = k.split("_")[0];
       if (dt >= fDt && dt <= tDt) {
         const r = db.attendance[k], rt = getRate(w, dt.slice(0, 7));
         rangeEarn += getDayEarn(w, dt);
-        if (r.leave) {
-          attRows += `<tr><td>${dt}</td><td colspan="2"><span class="pill hd">${r.leaveType === 'rest' ? 'Rest (Injury)' : 'Leave'}</span></td></tr>`;
-        } else if (rt.type === "Per Visit") {
-          attRows += `<tr><td>${dt}</td><td colspan="2"><span class="pill ${r.visit ? 'ok' : 'ab'}">${r.visit ? 'Present' : 'Absent'}</span> (₹${r.visit ? rt.rate : 0})</td></tr>`;
-        } else {
+        if (r.leave) { attRows += `<tr><td>${dt}</td><td colspan="2"><span class="pill hd">${r.leaveType === 'rest' ? 'Rest (Injury)' : 'Leave'}</span></td></tr>`; }
+        else if (rt.type === "Per Visit") { attRows += `<tr><td>${dt}</td><td colspan="2"><span class="pill ${r.visit ? 'ok' : 'ab'}">${r.visit ? 'Present' : 'Absent'}</span> (₹${r.visit ? rt.rate : 0})</td></tr>`; }
+        else {
           const c = calcH(r, rt.type === "Monthly");
           const cls = c.st === "Present" ? "ok" : (c.st === "Half Day" ? "hd" : "ab");
           const lunchTxt = (r.lOut && r.lIn) ? `${r.lOut}-${r.lIn}` : "-";
@@ -406,7 +406,7 @@ function openWorkerReport(wid, m, fDt, tDt) {
       <div><span style="color:#64748b;">Advance</span><br><b style="font-size:13px;color:var(--d);">-₹${totAdv}</b></div>
       <div><span style="color:#64748b;">Closing Bal</span><br><b style="font-size:13px;color:${closeBal>=0?'var(--ok)':'var(--d)'};">₹${closeBal}</b></div>
     </div>
-    <div style="max-height:290px;overflow-y:auto;padding-right:4px;">
+    <div style="max-height:280px;overflow-y:auto;padding-right:4px;">
       <h4 style="margin:6px 0;font-size:13px;">📅 Daily Timing (${fDt} se ${tDt})</h4>
       <table><thead><tr><th>Date / Status</th><th>Timing</th><th>Hours</th></tr></thead><tbody>${attRows || '<tr><td colspan="3">Is date range mein koi record nahi hai</td></tr>'}</tbody></table>
       <h4 style="margin:14px 0 6px;font-size:13px;color:var(--d);">💸 Advance History (Total: ₹${totAdv})</h4>
@@ -423,7 +423,7 @@ function openWorkerReport(wid, m, fDt, tDt) {
   mod.innerHTML = html;
   document.getElementById("ewMod").classList.remove("hidden");
 }
-function openLeave(wid, m) {
+  function openLeave(wid, m) {
   const w = db.workers.find(x => x.id === wid);
   let html = `<h3 style="margin-top:0;">Leave & Rest: ${w.name} (${m})</h3>`;
   Object.keys(db.attendance).sort().forEach(k => {
@@ -434,7 +434,7 @@ function openLeave(wid, m) {
     }
   });
   html += `<div style="text-align:right;margin-top:10px;"><button class="btn bp" onclick="document.getElementById('ewMod').classList.add('hidden')">Done</button></div>`;
-  document.querySelector("#ewMod .modal").innerHTML = html; document.getElementById("ewMod").classList.remove("hidden");
+  const mod = document.querySelector("#ewMod .modal"); mod.style.maxWidth = "420px"; mod.innerHTML = html; document.getElementById("ewMod").classList.remove("hidden");
 }
 function setLeavePay(k, p) { db.attendance[k].leavePay = p; saveDB(); const [dt, wid] = k.split("_"); rSal(); openLeave(wid, dt.slice(0, 7)); }
 
@@ -451,7 +451,7 @@ function openShort(wid, m) {
     }
   });
   html += `<div style="text-align:right;margin-top:10px;"><button class="btn bp" onclick="document.getElementById('ewMod').classList.add('hidden')">Done</button></div>`;
-  document.querySelector("#ewMod .modal").innerHTML = html; document.getElementById("ewMod").classList.remove("hidden");
+  const mod = document.querySelector("#ewMod .modal"); mod.style.maxWidth = "420px"; mod.innerHTML = html; document.getElementById("ewMod").classList.remove("hidden");
 }
 function setCut(k, isCut) { db.attendance[k].cut = isCut; saveDB(); const [dt, wid] = k.split("_"); rSal(); openShort(wid, dt.slice(0, 7)); }
 
@@ -483,7 +483,7 @@ function addAdv() { const date = document.getElementById("adDate").value, worker
 function rAdv() { const fm = document.getElementById("adMon").value, tb = document.getElementById("adBody"); tb.innerHTML = ""; db.advances.filter(a => !fm || a.date.startsWith(fm)).forEach(a => { const w = db.workers.find(x => x.id === a.workerId); tb.innerHTML += `<tr><td>${a.date}</td><td><b>${w ? w.name : "-"}</b></td><td>₹${a.amount}</td><td>${a.note || "-"}</td><td><button class="btn bd sm" onclick="delAdv('${a.id}')">Del</button></td></tr>`; }); }
 function delAdv(id) { if (confirm("Delete advance?")) { db.advances = db.advances.filter(x => x.id !== id); saveDB(); rAdv(); } }
 
-function addW() { const name = document.getElementById("stN").value.trim(), type = document.getElementById("stT").value, rate = Number(document.getElementById("stR").value), effMonth = document.getElementById("stM").value; if (!name || !rate || !effMonth) return alert("Naam, Rate aur Month bharein."); db.workers.push({ id: "w" + Date.now(), name, active: true, rates: [{ effMonth, type, rate }] }); document.getElementById("stN").value = ""; document.getElementById("stR").value = ""; saveDB(); rStf(); }
+function addW() { const name = document.getElementById("stN").value.trim(), type = document.getElementById("stT").value, rate = Number(document.getElementById("stR").value), effMonth = document.getElementById("stM").value; if (!name || !rate || !effMonth) return alert("Naam, Rate aur Month bharein."); db.workers.push({ id: "w" + Date.now(), name, openBal: 0, active: true, rates: [{ effMonth, type, rate }] }); document.getElementById("stN").value = ""; document.getElementById("stR").value = ""; saveDB(); rStf(); }
 function rStf() {
   const tb = document.getElementById("stBody"), cm = new Date().toISOString().slice(0, 7), showLeft = document.getElementById("showLeftChk") && document.getElementById("showLeftChk").checked;
   tb.innerHTML = "";
@@ -495,10 +495,8 @@ function rStf() {
 }
 function toggleLeft(id, makeActive) { const w = db.workers.find(x => x.id === id); if (!w) return; if (!makeActive && !confirm(`Kya "${w.name}" ne kaam chhod diya hai? Purana record safe rahega.`)) return; w.active = makeActive; saveDB(); rStf(); }
 function openEW(id) {
-  const w = db.workers.find(x => x.id === id), cm = new Date().toISOString().slice(0, 7), c = getRate(w, cm);
-  const ob = w.openBal || 0;
-  const mod = document.querySelector("#ewMod .modal");
-  mod.style.maxWidth = "420px";
+  const w = db.workers.find(x => x.id === id), cm = new Date().toISOString().slice(0, 7), c = getRate(w, cm), ob = w.openBal || 0;
+  const mod = document.querySelector("#ewMod .modal"); mod.style.maxWidth = "420px";
   mod.innerHTML = `<h3 style="margin-top:0;">Edit Worker / Change Rate</h3><input type="hidden" id="ewId" value="${w.id}"><div style="margin-bottom:8px;"><label>Name</label><input id="ewN" value="${w.name}"></div><div style="margin-bottom:8px;"><label>Purana Opening Balance (₹) <span style="font-weight:400;color:#64748b;">(+ dena baki, - advance)</span></label><input type="number" id="ewOB" value="${ob}"></div><div style="margin-bottom:8px;"><label>Status</label><select id="ewA"><option value="true" ${w.active?'selected':''}>Active</option><option value="false" ${!w.active?'selected':''}>Inactive</option></select></div><hr><div style="margin-bottom:8px;"><label>New Type</label><select id="ewT"><option ${c.type==='Per Day'?'selected':''}>Per Day</option><option ${c.type==='Monthly'?'selected':''}>Monthly</option><option ${c.type==='Per Visit'?'selected':''}>Per Visit</option></select></div><div style="margin-bottom:8px;"><label>New Rate (₹)</label><input type="number" id="ewR" value="${c.rate}"></div><div style="margin-bottom:12px;"><label>Effective From Month</label><input type="month" id="ewM" value="${cm}"></div><div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn bo" onclick="document.getElementById('ewMod').classList.add('hidden')">Cancel</button><button class="btn bp" onclick="updW()">Save</button></div>`;
   document.getElementById("ewMod").classList.remove("hidden");
 }
@@ -511,28 +509,25 @@ function updW() {
   if (r && m) { const idx = w.rates.findIndex(x => x.effMonth === m); if (idx >= 0) w.rates[idx] = { effMonth: m, type: t, rate: r }; else w.rates.push({ effMonth: m, type: t, rate: r }); }
   saveDB(); document.getElementById("ewMod").classList.add("hidden"); rStf(); if (curU && curU.perms.sal) rSal();
 }
+
 function saveU() { const name = document.getElementById("uN").value.trim(), id = document.getElementById("uI").value.trim().toLowerCase(), pin = document.getElementById("uP").value.trim(); if (!name || !id || !pin) return alert("User details bharein."); const perms = { att: document.getElementById("pAtt").checked, sal: document.getElementById("pSal").checked, adv: document.getElementById("pAdv").checked, stf: document.getElementById("pStf").checked, usr: document.getElementById("pUsr").checked }; const i = db.users.findIndex(x => x.id.toLowerCase() === id); if (i >= 0) db.users[i] = { id, name, pin, perms }; else db.users.push({ id, name, pin, perms }); document.getElementById("uN").value = ""; document.getElementById("uI").value = ""; document.getElementById("uP").value = ""; saveDB(); rUsr(); }
 function rUsr() { const tb = document.getElementById("uBody"); tb.innerHTML = ""; db.users.forEach(u => { const p = Object.keys(u.perms).filter(k => u.perms[k]).join(", "); tb.innerHTML += `<tr><td><b>${u.name}</b></td><td>${u.id}</td><td>${u.pin}</td><td>${p}</td><td>${u.id !== "admin" ? `<button class="btn bd sm" onclick="delU('${u.id}')">Del</button>` : "Admin"}</td></tr>`; }); }
 function delU(id) { if (confirm("Remove user?")) { db.users = db.users.filter(x => x.id !== id); saveDB(); rUsr(); } }
 
 function dlBak() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type: "application/json" })); a.download = "Attendance_Backup.json"; a.click(); }
-function rsBak(e) { const r = new FileReader(); r.onload = ev => { try { db = JSON.parse(ev.target.result); saveDB(); refresh(); alert("Restored!"); } catch (err) { alert("Invalid file"); } }; r.readAsText(e.target.files[0]); }
+function rsBak(e) { const r = new FileReader(); r.onload = ev => { try { db = JSON.parse(ev.target.result); isCloudReady = true; saveDB(); refresh(); alert("Restored!"); } catch (err) { alert("Invalid file"); } }; r.readAsText(e.target.files[0]); }
 
 function checkSession() {
   const uid = sessionStorage.getItem("ATT_LOGGED_USER"), lastAct = Number(sessionStorage.getItem("ATT_LAST_ACT") || 0);
-  if (uid && (Date.now() - lastAct < 900000)) { // 15 minute tak logout nahi hoga
+  if (uid && (Date.now() - lastAct < 1800000)) {
     const f = db.users.find(x => x.id.toLowerCase() === uid.toLowerCase());
     if (f && !curU) { document.getElementById("lUser").value = f.id; document.getElementById("lPin").value = f.pin; login(); }
-  } else if (curU || uid) {
-    logout();
-  }
+  } else if (curU || uid) logout();
 }
-["click", "touchstart", "input", "change", "scroll"].forEach(evt => {
-  document.addEventListener(evt, () => {
-    if (curU) sessionStorage.setItem("ATT_LAST_ACT", Date.now());
-  }, true);
-});
+["click", "touchstart", "input", "change", "scroll"].forEach(evt => { document.addEventListener(evt, () => { if (curU) sessionStorage.setItem("ATT_LAST_ACT", Date.now()); }, true); });
 setInterval(checkSession, 10000);
+setInterval(() => { if (curU && !isSaving) syncCloud(false); }, 15000);
+init();
 </script>
 </body>
 </html>
