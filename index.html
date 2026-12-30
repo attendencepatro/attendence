@@ -117,26 +117,51 @@ function init() {
   if (cUrl) syncCloud(false);
 }
 
+let isSaving = false;
+
 function saveDB() {
   localStorage.setItem(DB_K, JSON.stringify(db));
   if (cUrl) {
+    isSaving = true;
     document.getElementById("syncTxt").textContent = "Saving...";
-    fetch(cUrl, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(db) })
-      .then(() => document.getElementById("syncTxt").textContent = "Synced Live")
-      .catch(() => document.getElementById("syncTxt").textContent = "Sync Error");
+    fetch(cUrl, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify(db)
+    })
+    .then(() => {
+      document.getElementById("syncTxt").textContent = "Synced Live";
+      setTimeout(() => { isSaving = false; }, 3000);
+    })
+    .catch(() => {
+      isSaving = false;
+      document.getElementById("syncTxt").textContent = "Sync Error";
+    });
   }
 }
 
 function syncCloud(al) {
+  if (isSaving) return; // Jab data save ho raha ho toh purana data mat kheecho
   if (!cUrl) return al && alert("Pehle Tab 5 mein Google Sheet Web App URL save karein.");
   document.getElementById("syncTxt").textContent = "Syncing...";
-  fetch(cUrl).then(r => r.json()).then(d => {
-    if (d && d.users && d.users.length) {
-      db = d; localStorage.setItem(DB_K, JSON.stringify(db));
-      if (curU) refresh(); document.getElementById("syncTxt").textContent = "Synced Live";
-      if (al) alert("Data sync ho gaya!");
-    } else saveDB();
-  }).catch(() => { document.getElementById("syncTxt").textContent = "Sync Failed"; if (al) alert("Sync fail! Internet aur URL check karein."); });
+  fetch(cUrl + "?t=" + Date.now()) // Mobile cache rokne ke liye
+    .then(r => r.json())
+    .then(d => {
+      if (d && d.users && d.users.length) {
+        db = d;
+        localStorage.setItem(DB_K, JSON.stringify(db));
+        if (curU) refresh();
+        document.getElementById("syncTxt").textContent = "Synced Live";
+        if (al) alert("Data sync ho gaya!");
+      } else {
+        saveDB();
+      }
+    })
+    .catch(() => {
+      document.getElementById("syncTxt").textContent = "Sync Failed";
+      if (al) alert("Sync fail! Internet aur URL check karein.");
+    });
 }
 
 function saveUrl() { cUrl = document.getElementById("cUrl").value.trim(); localStorage.setItem(URL_K, cUrl); if (cUrl) syncCloud(true); }
@@ -493,15 +518,19 @@ function rsBak(e) { const r = new FileReader(); r.onload = ev => { try { db = JS
 
 function checkSession() {
   const uid = sessionStorage.getItem("ATT_LOGGED_USER"), lastAct = Number(sessionStorage.getItem("ATT_LAST_ACT") || 0);
-  if (uid && (Date.now() - lastAct < 600000)) {
+  if (uid && (Date.now() - lastAct < 900000)) { // 15 minute tak logout nahi hoga
     const f = db.users.find(x => x.id.toLowerCase() === uid.toLowerCase());
     if (f && !curU) { document.getElementById("lUser").value = f.id; document.getElementById("lPin").value = f.pin; login(); }
-  } else if (curU || uid) logout();
+  } else if (curU || uid) {
+    logout();
+  }
 }
-["click", "mousemove", "keypress", "touchstart", "scroll"].forEach(evt => { document.addEventListener(evt, () => { if (curU) sessionStorage.setItem("ATT_LAST_ACT", Date.now()); }, true); });
-setInterval(checkSession, 5000);
-setInterval(() => { if (curU && cUrl && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "SELECT") syncCloud(false); }, 30000);
-init(); checkSession();
+["click", "touchstart", "input", "change", "scroll"].forEach(evt => {
+  document.addEventListener(evt, () => {
+    if (curU) sessionStorage.setItem("ATT_LAST_ACT", Date.now());
+  }, true);
+});
+setInterval(checkSession, 10000);
 </script>
 </body>
 </html>
