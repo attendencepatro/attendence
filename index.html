@@ -776,60 +776,162 @@ function checkSession() {
 setInterval(checkSession, 10000);
 setInterval(() => { if (curU && !isSaving) syncCloud(false); }, 15000);
 init();
- //auto
+ //remarks
   (function() {
-  const REM_KEY = "att_remarks_v1";
+  const REM_KEY = "att_remarks_v2";
   function getRems() { try { return JSON.parse(localStorage.getItem(REM_KEY) || "{}"); } catch(e) { return {}; } }
   function saveRems(obj) { localStorage.setItem(REM_KEY, JSON.stringify(obj)); }
 
-  function syncRemarkBoxes() {
-    const dtEl = document.querySelector('input[type="date"]');
-    const dt = dtEl ? dtEl.value : "today";
+  function renderRemarkUI(cell, key, openInput) {
+    let wrap = cell.querySelector('.att-rem-wrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'att-rem-wrap';
+      wrap.style.marginTop = '4px';
+      cell.appendChild(wrap);
+    }
     const rems = getRems();
+    const savedText = rems[key] || "";
 
-    document.querySelectorAll('table tbody tr').forEach(row => {
+    if (openInput) {
+      wrap.innerHTML = '';
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.placeholder = 'Remark likhein...';
+      inp.value = savedText;
+      inp.style.cssText = 'width:120px;padding:3px 6px;font-size:11px;border:1px solid #f59e0b;border-radius:4px;background:#fffbeb;';
+
+      const doneBtn = document.createElement('button');
+      doneBtn.type = 'button';
+      doneBtn.innerText = 'Done';
+      doneBtn.style.cssText = 'margin-left:4px;padding:3px 7px;font-size:11px;background:#16a34a;color:#fff;border:none;border-radius:4px;cursor:pointer;';
+
+      doneBtn.onclick = function(e) {
+        e.stopPropagation();
+        const all = getRems();
+        all[key] = inp.value.trim();
+        saveRems(all);
+        renderRemarkUI(cell, key, false);
+      };
+
+      wrap.appendChild(inp);
+      wrap.appendChild(doneBtn);
+      setTimeout(() => inp.focus(), 30);
+    } else {
+      wrap.innerHTML = '';
+      const badge = document.createElement('span');
+      badge.style.cssText = 'font-size:11px;color:#b45309;background:#fef3c7;padding:2px 6px;border-radius:4px;display:inline-block;cursor:pointer;border:1px solid #fcd34d;';
+      badge.innerText = savedText ? `📝 ${savedText} ✏️` : '+ Remark ✏️';
+      badge.onclick = function(e) {
+        e.stopPropagation();
+        renderRemarkUI(cell, key, true);
+      };
+      wrap.appendChild(badge);
+    }
+  }
+
+  function syncAttendanceOnly() {
+    // Sirf Attendance tab (#t-att) ko target karein
+    const attTab = document.getElementById('t-att');
+    if (!attTab || attTab.classList.contains('hidden')) return;
+
+    const dtEl = attTab.querySelector('input[type="date"]');
+    const dt = dtEl ? dtEl.value : new Date().toISOString().slice(0, 10);
+
+    attTab.querySelectorAll('tbody tr').forEach(row => {
       const cells = row.querySelectorAll('td');
       if (cells.length < 2) return;
-      const rowText = row.innerText || "";
-      const sel = row.querySelector('select');
-      const selVal = sel ? sel.value : "";
-
-      // Check agar Leave ya Rest select/active hai
-      const isLeaveOrRest = /leave|rest/i.test(selVal) ||
-        Array.from(row.querySelectorAll('button, span, label')).some(el =>
-          /leave|rest/i.test(el.innerText) && (el.classList.contains('bp') || el.classList.contains('active') || el.getAttribute('aria-pressed') === 'true')
-        );
-
       const firstCell = cells[0];
       const empName = (firstCell.innerText.split('\n')[0] || '').trim();
       if (!empName) return;
+
+      const sel = row.querySelector('select');
+      const selVal = sel ? sel.value : "";
+      const isLeaveOrRest = /leave|rest|^l$|^r$/i.test(selVal) ||
+        Array.from(row.querySelectorAll('button')).some(b =>
+          !b.closest('.att-rem-wrap') &&
+          /leave|rest|^l$|^r$/i.test(b.innerText.trim()) &&
+          !b.classList.contains('bo')
+        );
+
       const key = dt + "__" + empName;
-      let box = firstCell.querySelector('.rem-inline-inp');
+      const existing = firstCell.querySelector('.att-rem-wrap');
 
       if (isLeaveOrRest) {
-        if (!box) {
-          box = document.createElement('input');
-          box.type = 'text';
-          box.className = 'rem-inline-inp';
-          box.placeholder = '📝 Remark likhein...';
-          box.style.cssText = 'display:block;width:95%;margin-top:4px;padding:3px 6px;font-size:11px;border:1px solid #f59e0b;border-radius:4px;background:#fffbeb;color:#92400e;';
-          box.value = rems[key] || '';
-          box.oninput = function() {
-            const all = getRems();
-            all[key] = this.value;
-            saveRems(all);
-          };
-          firstCell.appendChild(box);
+        if (!existing) {
+          renderRemarkUI(firstCell, key, !getRems()[key]);
         }
-      } else if (box) {
-        box.remove();
+      } else if (existing) {
+        existing.remove();
       }
     });
   }
 
-  document.addEventListener('change', () => setTimeout(syncRemarkBoxes, 100));
-  document.addEventListener('click', () => setTimeout(syncRemarkBoxes, 100));
-  setInterval(syncRemarkBoxes, 700);
+  // Jab Leave ya Rest select/click ho toh turant input box kholein
+  document.addEventListener('change', function(e) {
+    const attTab = document.getElementById('t-att');
+    if (!attTab || !attTab.contains(e.target)) return;
+    if (e.target.tagName === 'SELECT') {
+      const row = e.target.closest('tr');
+      if (row && /leave|rest|^l$|^r$/i.test(e.target.value)) {
+        setTimeout(() => {
+          const dt = (attTab.querySelector('input[type="date"]') || {}).value || "";
+          const cell = row.querySelector('td');
+          const empName = (cell.innerText.split('\n')[0] || '').trim();
+          renderRemarkUI(cell, dt + "__" + empName, true);
+        }, 60);
+      } else {
+        setTimeout(syncAttendanceOnly, 60);
+      }
+    }
+  });
+
+  document.addEventListener('click', function(e) {
+    const attTab = document.getElementById('t-att');
+    if (!attTab || !attTab.contains(e.target)) return;
+    const btn = e.target.closest('button');
+    if (btn && !btn.closest('.att-rem-wrap') && /leave|rest|^l$|^r$/i.test(btn.innerText.trim())) {
+      const row = btn.closest('tr');
+      if (row) {
+        setTimeout(() => {
+          const dt = (attTab.querySelector('input[type="date"]') || {}).value || "";
+          const cell = row.querySelector('td');
+          const empName = (cell.innerText.split('\n')[0] || '').trim();
+          renderRemarkUI(cell, dt + "__" + empName, true);
+        }, 60);
+      }
+    } else if (!e.target.closest('.att-rem-wrap')) {
+      setTimeout(syncAttendanceOnly, 80);
+    }
+  });
+
+  // Month Salary Modal/Popup mein bhi remarks dikhayein
+  setInterval(function() {
+    syncAttendanceOnly();
+    const mod = document.querySelector('#ewMod .modal, .modal');
+    if (!mod || mod.closest('.hidden')) return;
+    const titleEl = mod.querySelector('h3, h4');
+    if (!titleEl) return;
+    const titleTxt = titleEl.innerText || "";
+    const rems = getRems();
+
+    mod.querySelectorAll('tr, li, div').forEach(el => {
+      if (el.dataset.remChecked || el.children.length > 3) return;
+      const txt = el.innerText || "";
+      const dateMatch = txt.match(/20\d{2}-\d{2}-\d{2}/);
+      if (dateMatch && /leave|rest|\bL\b|\bR\b/i.test(txt)) {
+        const dt = dateMatch[0];
+        const foundKey = Object.keys(rems).find(k => k.startsWith(dt + "__") && titleTxt.includes(k.split("__")[1]));
+        if (foundKey && rems[foundKey]) {
+          el.dataset.remChecked = "1";
+          const tag = document.createElement('span');
+          tag.style.cssText = 'margin-left:6px;font-size:11px;color:#b45309;background:#fef3c7;padding:1px 5px;border-radius:4px;';
+          tag.innerText = `📝 ${rems[foundKey]}`;
+          el.appendChild(tag);
+        }
+      }
+    });
+  }, 600);
 })();
 </script>
 </body>
