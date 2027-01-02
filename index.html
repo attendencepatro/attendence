@@ -787,7 +787,7 @@ init();
     if (!wrap) {
       wrap = document.createElement('div');
       wrap.className = 'card-rem-box';
-      wrap.style.cssText = 'margin-top:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;';
+      wrap.style.cssText = 'margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;';
       hostEl.appendChild(wrap);
     }
     const saved = getRems()[key] || "";
@@ -796,14 +796,14 @@ init();
       wrap.innerHTML = '';
       const inp = document.createElement('input');
       inp.type = 'text';
-      inp.placeholder = 'Remark likhein (e.g. Gaon gaya, Chot lagi)...';
+      inp.placeholder = 'Remark likhein (Optional)...';
       inp.value = saved;
-      inp.style.cssText = 'width:240px;max-width:75%;padding:5px 8px;font-size:12px;border:1px solid #f59e0b;border-radius:5px;background:#fffbeb;color:#000;';
+      inp.style.cssText = 'width:230px;max-width:75%;padding:4px 8px;font-size:12px;border:1px solid #f59e0b;border-radius:5px;background:#fffbeb;color:#000;';
 
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.innerText = 'Done';
-      btn.style.cssText = 'padding:5px 12px;font-size:12px;background:#16a34a;color:#fff;border:none;border-radius:5px;cursor:pointer;font-weight:bold;';
+      btn.style.cssText = 'padding:4px 10px;font-size:12px;background:#16a34a;color:#fff;border:none;border-radius:5px;cursor:pointer;font-weight:bold;';
       btn.onclick = function(e) {
         e.stopPropagation();
         const all = getRems();
@@ -818,8 +818,10 @@ init();
     } else {
       wrap.innerHTML = '';
       const badge = document.createElement('span');
-      badge.style.cssText = 'font-size:12px;color:#92400e;background:#fef3c7;padding:4px 10px;border-radius:5px;border:1px solid #f59e0b;cursor:pointer;display:inline-block;font-weight:500;';
-      badge.innerText = saved ? `📝 Remark: ${saved}  ✏️` : '📝 + Remark likhein ✏️';
+      badge.style.cssText = saved
+        ? 'font-size:12px;color:#92400e;background:#fef3c7;padding:3px 9px;border-radius:5px;border:1px solid #f59e0b;cursor:pointer;display:inline-block;font-weight:500;'
+        : 'font-size:11px;color:#475569;background:#f1f5f9;padding:2px 8px;border-radius:5px;border:1px dashed #94a3b8;cursor:pointer;display:inline-block;';
+      badge.innerText = saved ? `📝 ${saved}  ✏️` : '📝 + Remark';
       badge.onclick = function(e) {
         e.stopPropagation();
         renderCardRemark(hostEl, key, true);
@@ -828,12 +830,11 @@ init();
     }
   }
 
-  function scanCards(forceName) {
+  function scanCards() {
     const dtInp = document.querySelector('input[type="date"]');
     if (!dtInp || dtInp.offsetParent === null) return;
     const dt = dtInp.value || "today";
 
-    // Har "Remove Leave" ya "Remove Rest" button ke card ko pakdein
     const activeBtns = Array.from(document.querySelectorAll('button')).filter(b =>
       b.offsetParent !== null && /remove leave|remove rest/i.test(b.innerText)
     );
@@ -852,32 +853,24 @@ init();
       const firstLine = (card.innerText.split('\n')[0] || '').trim();
       const empName = firstLine.replace(/Leave.*|Rest.*|Present.*|Absent.*/i, '').trim() || firstLine;
       const key = dt + "__" + empName;
-      const existing = card.querySelector('.card-rem-box');
-
-      if (!existing || forceName === empName) {
-        renderCardRemark(card, key, forceName === empName || !getRems()[key]);
+      if (!card.querySelector('.card-rem-box')) {
+        // Default mein sirf chota button dikhega, apne aap input box nahi khulega
+        renderCardRemark(card, key, false);
       }
     });
 
-    // Jin cards par ab Leave/Rest nahi hai wahan se box hatayein
     document.querySelectorAll('.card-rem-box').forEach(box => {
       if (!activeCards.has(box.parentElement)) box.remove();
     });
   }
 
   document.addEventListener('click', function(e) {
-    const btn = e.target.closest('button');
-    if (!btn || btn.closest('.card-rem-box')) return;
-    if (/^leave$|^rest/i.test(btn.innerText.trim())) {
-      setTimeout(() => scanCards(null), 150);
-    } else {
-      setTimeout(() => scanCards(null), 150);
-    }
+    if (!e.target.closest('.card-rem-box')) setTimeout(scanCards, 150);
   });
 
-  // Month Salary tab aur worker detail mein bhi remark dikhayein
+  // Month Salary tab aur worker detail mein bhi saved remark dikhayein
   setInterval(function() {
-    scanCards(null);
+    scanCards();
     const rems = getRems();
     document.querySelectorAll('#ewMod .modal tr, #ewMod .modal div, table tr').forEach(el => {
       if (el.dataset.remDone || el.children.length > 6) return;
