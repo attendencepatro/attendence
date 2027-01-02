@@ -777,8 +777,8 @@ setInterval(checkSession, 10000);
 setInterval(() => { if (curU && !isSaving) syncCloud(false); }, 15000);
 init();
  //remarks
-  (function() {
-  const REM_KEY = "att_remarks_v2";
+(function() {
+  const REM_KEY = "att_remarks_v3";
   function getRems() { try { return JSON.parse(localStorage.getItem(REM_KEY) || "{}"); } catch(e) { return {}; } }
   function saveRems(obj) { localStorage.setItem(REM_KEY, JSON.stringify(obj)); }
 
@@ -790,8 +790,7 @@ init();
       wrap.style.marginTop = '4px';
       cell.appendChild(wrap);
     }
-    const rems = getRems();
-    const savedText = rems[key] || "";
+    const savedText = getRems()[key] || "";
 
     if (openInput) {
       wrap.innerHTML = '';
@@ -799,7 +798,7 @@ init();
       inp.type = 'text';
       inp.placeholder = 'Remark likhein...';
       inp.value = savedText;
-      inp.style.cssText = 'width:120px;padding:3px 6px;font-size:11px;border:1px solid #f59e0b;border-radius:4px;background:#fffbeb;';
+      inp.style.cssText = 'width:115px;padding:3px 6px;font-size:11px;border:1px solid #f59e0b;border-radius:4px;background:#fffbeb;color:#000;';
 
       const doneBtn = document.createElement('button');
       doneBtn.type = 'button';
@@ -830,15 +829,26 @@ init();
     }
   }
 
-  function syncAttendanceOnly() {
-    // Sirf Attendance tab (#t-att) ko target karein
-    const attTab = document.getElementById('t-att');
-    if (!attTab || attTab.classList.contains('hidden')) return;
+  function findVisibleAttContainer() {
+    // Jo tab abhi screen par visible hai aur jisme Leave/Rest ke options hain
+    const tables = Array.from(document.querySelectorAll('table'));
+    for (const tbl of tables) {
+      if (tbl.offsetParent === null) continue; // Hidden tab ko skip karein
+      const txt = tbl.innerText || "";
+      const hasSelect = Array.from(tbl.querySelectorAll('select')).some(s => /leave|rest/i.test(s.innerText));
+      const hasButtons = /leave/i.test(txt) && /rest/i.test(txt);
+      if (hasSelect || hasButtons) return tbl.closest('div.card, div[id^="t-"]') || tbl.parentElement;
+    }
+    return null;
+  }
 
-    const dtEl = attTab.querySelector('input[type="date"]');
+  function syncAttendanceRows() {
+    const box = findVisibleAttContainer();
+    if (!box) return;
+    const dtEl = box.querySelector('input[type="date"]') || document.querySelector('input[type="date"]');
     const dt = dtEl ? dtEl.value : new Date().toISOString().slice(0, 10);
 
-    attTab.querySelectorAll('tbody tr').forEach(row => {
+    box.querySelectorAll('tbody tr').forEach(row => {
       const cells = row.querySelectorAll('td');
       if (cells.length < 2) return;
       const firstCell = cells[0];
@@ -867,49 +877,46 @@ init();
     });
   }
 
-  // Jab Leave ya Rest select/click ho toh turant input box kholein
   document.addEventListener('change', function(e) {
-    const attTab = document.getElementById('t-att');
-    if (!attTab || !attTab.contains(e.target)) return;
-    if (e.target.tagName === 'SELECT') {
+    if (e.target && e.target.tagName === 'SELECT' && /leave|rest|^l$|^r$/i.test(e.target.value)) {
       const row = e.target.closest('tr');
-      if (row && /leave|rest|^l$|^r$/i.test(e.target.value)) {
+      const box = findVisibleAttContainer();
+      if (row && box) {
         setTimeout(() => {
-          const dt = (attTab.querySelector('input[type="date"]') || {}).value || "";
+          const dt = (box.querySelector('input[type="date"]') || document.querySelector('input[type="date"]') || {}).value || "";
           const cell = row.querySelector('td');
           const empName = (cell.innerText.split('\n')[0] || '').trim();
           renderRemarkUI(cell, dt + "__" + empName, true);
         }, 60);
-      } else {
-        setTimeout(syncAttendanceOnly, 60);
       }
+    } else {
+      setTimeout(syncAttendanceRows, 80);
     }
   });
 
   document.addEventListener('click', function(e) {
-    const attTab = document.getElementById('t-att');
-    if (!attTab || !attTab.contains(e.target)) return;
     const btn = e.target.closest('button');
     if (btn && !btn.closest('.att-rem-wrap') && /leave|rest|^l$|^r$/i.test(btn.innerText.trim())) {
       const row = btn.closest('tr');
-      if (row) {
+      const box = findVisibleAttContainer();
+      if (row && box) {
         setTimeout(() => {
-          const dt = (attTab.querySelector('input[type="date"]') || {}).value || "";
+          const dt = (box.querySelector('input[type="date"]') || document.querySelector('input[type="date"]') || {}).value || "";
           const cell = row.querySelector('td');
           const empName = (cell.innerText.split('\n')[0] || '').trim();
           renderRemarkUI(cell, dt + "__" + empName, true);
         }, 60);
       }
     } else if (!e.target.closest('.att-rem-wrap')) {
-      setTimeout(syncAttendanceOnly, 80);
+      setTimeout(syncAttendanceRows, 100);
     }
   });
 
-  // Month Salary Modal/Popup mein bhi remarks dikhayein
   setInterval(function() {
-    syncAttendanceOnly();
+    syncAttendanceRows();
+    // Month Salary Modal mein bhi remarks dikhayein
     const mod = document.querySelector('#ewMod .modal, .modal');
-    if (!mod || mod.closest('.hidden')) return;
+    if (!mod || mod.offsetParent === null) return;
     const titleEl = mod.querySelector('h3, h4');
     if (!titleEl) return;
     const titleTxt = titleEl.innerText || "";
@@ -931,8 +938,8 @@ init();
         }
       }
     });
-  }, 600);
-})();
+  }, 500);
+})();  
 </script>
 </body>
 </html>
