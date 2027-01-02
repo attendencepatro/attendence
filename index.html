@@ -779,6 +779,8 @@ init();
  //remarks
 (function() {
   const REM_KEY = "att_card_remarks_v2";
+  let editingKey = null; // Jis worker ka remark abhi type ho raha hai usko track karega
+
   function getRems() { try { return JSON.parse(localStorage.getItem(REM_KEY) || "{}"); } catch(e) { return {}; } }
   function saveRems(obj) { localStorage.setItem(REM_KEY, JSON.stringify(obj)); }
 
@@ -793,12 +795,24 @@ init();
     const saved = getRems()[key] || "";
 
     if (openInput) {
+      editingKey = key;
+      // Agar pehle se input khula hai aur focus mein hai toh dobara mat banao
+      const existingInp = wrap.querySelector('input');
+      if (existingInp) return;
+
       wrap.innerHTML = '';
       const inp = document.createElement('input');
       inp.type = 'text';
       inp.placeholder = 'Remark likhein (Optional)...';
       inp.value = saved;
       inp.style.cssText = 'width:230px;max-width:75%;padding:4px 8px;font-size:12px;border:1px solid #f59e0b;border-radius:5px;background:#fffbeb;color:#000;';
+
+      // Har akshar type hote hi turant save hoga taaki sync se na ude
+      inp.oninput = function() {
+        const all = getRems();
+        all[key] = inp.value;
+        saveRems(all);
+      };
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -809,13 +823,15 @@ init();
         const all = getRems();
         all[key] = inp.value.trim();
         saveRems(all);
+        editingKey = null;
         renderCardRemark(hostEl, key, false);
       };
 
       wrap.appendChild(inp);
       wrap.appendChild(btn);
-      setTimeout(() => inp.focus(), 30);
+      setTimeout(() => inp.focus(), 20);
     } else {
+      if (editingKey === key) editingKey = null;
       wrap.innerHTML = '';
       const badge = document.createElement('span');
       badge.style.cssText = saved
@@ -853,8 +869,11 @@ init();
       const firstLine = (card.innerText.split('\n')[0] || '').trim();
       const empName = firstLine.replace(/Leave.*|Rest.*|Present.*|Absent.*/i, '').trim() || firstLine;
       const key = dt + "__" + empName;
-      if (!card.querySelector('.card-rem-box')) {
-        // Default mein sirf chota button dikhega, apne aap input box nahi khulega
+
+      // Agar is card ka input abhi khula hai (Sync ne card rebuild kiya ho), toh input ko khula hi rakho
+      if (editingKey === key) {
+        renderCardRemark(card, key, true);
+      } else if (!card.querySelector('.card-rem-box')) {
         renderCardRemark(card, key, false);
       }
     });
@@ -889,7 +908,7 @@ init();
         }
       }
     });
-  }, 500);
+  }, 400);
 })();
 </script>
 </body>
