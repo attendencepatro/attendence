@@ -776,87 +776,60 @@ function checkSession() {
 setInterval(checkSession, 10000);
 setInterval(() => { if (curU && !isSaving) syncCloud(false); }, 15000);
 init();
-  // Auto Remark Box for Leave & Rest in Attendance
-(function() {
-  if (!db.attRemarks) db.attRemarks = {};
+ //auto
+  (function() {
+  const REM_KEY = "att_remarks_v1";
+  function getRems() { try { return JSON.parse(localStorage.getItem(REM_KEY) || "{}"); } catch(e) { return {}; } }
+  function saveRems(obj) { localStorage.setItem(REM_KEY, JSON.stringify(obj)); }
 
-  function askAndSaveRemark(row, forceEdit) {
-    const dtEl = document.querySelector('#t-att input[type="date"], #attDate');
-    const dt = dtEl ? dtEl.value : new Date().toISOString().slice(0, 10);
-    const nameCell = row.querySelector('td');
-    if (!nameCell) return;
-    const empKey = (nameCell.innerText.split('\n')[0] || '').trim();
-    const key = dt + "_" + empKey;
+  function syncRemarkBoxes() {
+    const dtEl = document.querySelector('input[type="date"]');
+    const dt = dtEl ? dtEl.value : "today";
+    const rems = getRems();
 
-    const oldRem = db.attRemarks[key] || "";
-    if (!forceEdit && oldRem) return renderBadge(nameCell, key, oldRem);
+    document.querySelectorAll('table tbody tr').forEach(row => {
+      const cells = row.querySelectorAll('td');
+      if (cells.length < 2) return;
+      const rowText = row.innerText || "";
+      const sel = row.querySelector('select');
+      const selVal = sel ? sel.value : "";
 
-    const ans = prompt(`${empKey} ke Leave/Rest ka Remark likhein:`, oldRem);
-    if (ans !== null) {
-      db.attRemarks[key] = ans.trim();
-      if (typeof saveDB === "function") saveDB();
-    }
-    renderBadge(nameCell, key, db.attRemarks[key] || "");
-  }
+      // Check agar Leave ya Rest select/active hai
+      const isLeaveOrRest = /leave|rest/i.test(selVal) ||
+        Array.from(row.querySelectorAll('button, span, label')).some(el =>
+          /leave|rest/i.test(el.innerText) && (el.classList.contains('bp') || el.classList.contains('active') || el.getAttribute('aria-pressed') === 'true')
+        );
 
-  function renderBadge(cell, key, text) {
-    let badge = cell.querySelector('.att-rem-badge');
-    if (!badge) {
-      badge = document.createElement('div');
-      badge.className = 'att-rem-badge';
-      badge.style.cssText = 'margin-top:3px;font-size:11px;color:#b45309;background:#fef3c7;padding:2px 6px;border-radius:4px;display:inline-block;cursor:pointer;';
-      badge.onclick = function(e) {
-        e.stopPropagation();
-        const ans = prompt("Remark edit karein:", db.attRemarks[key] || "");
-        if (ans !== null) {
-          db.attRemarks[key] = ans.trim();
-          if (typeof saveDB === "function") saveDB();
-          renderBadge(cell, key, db.attRemarks[key]);
+      const firstCell = cells[0];
+      const empName = (firstCell.innerText.split('\n')[0] || '').trim();
+      if (!empName) return;
+      const key = dt + "__" + empName;
+      let box = firstCell.querySelector('.rem-inline-inp');
+
+      if (isLeaveOrRest) {
+        if (!box) {
+          box = document.createElement('input');
+          box.type = 'text';
+          box.className = 'rem-inline-inp';
+          box.placeholder = '📝 Remark likhein...';
+          box.style.cssText = 'display:block;width:95%;margin-top:4px;padding:3px 6px;font-size:11px;border:1px solid #f59e0b;border-radius:4px;background:#fffbeb;color:#92400e;';
+          box.value = rems[key] || '';
+          box.oninput = function() {
+            const all = getRems();
+            all[key] = this.value;
+            saveRems(all);
+          };
+          firstCell.appendChild(box);
         }
-      };
-      cell.appendChild(badge);
-    }
-    badge.innerText = text ? `📝 ${text}` : "+ Remark likhein";
-  }
-
-  function refreshAllBadges() {
-    const attTab = document.getElementById('t-att') || document.body;
-    const dtEl = attTab.querySelector('input[type="date"], #attDate');
-    const dt = dtEl ? dtEl.value : new Date().toISOString().slice(0, 10);
-    attTab.querySelectorAll('tbody tr').forEach(row => {
-      const cell = row.querySelector('td');
-      if (!cell) return;
-      const empKey = (cell.innerText.split('\n')[0] || '').trim();
-      const key = dt + "_" + empKey;
-      const isLR = Array.from(row.querySelectorAll('select')).some(s => /leave|rest|^l$|^r$/i.test(s.value)) ||
-                   Array.from(row.querySelectorAll('button')).some(b => /leave|rest/i.test(b.innerText) && !b.classList.contains('bo'));
-      const oldBadge = cell.querySelector('.att-rem-badge');
-      if (isLR) {
-        renderBadge(cell, key, db.attRemarks[key] || "");
-      } else if (oldBadge) {
-        oldBadge.remove();
+      } else if (box) {
+        box.remove();
       }
     });
   }
 
-  document.addEventListener('change', function(e) {
-    if (e.target && e.target.tagName === 'SELECT' && /leave|rest|^l$|^r$/i.test(e.target.value)) {
-      const row = e.target.closest('tr');
-      if (row) setTimeout(() => askAndSaveRemark(row, true), 50);
-    }
-  });
-
-  document.addEventListener('click', function(e) {
-    const btn = e.target.closest('button');
-    if (btn && /leave|rest/i.test(btn.innerText)) {
-      const row = btn.closest('tr');
-      if (row) setTimeout(() => askAndSaveRemark(row, true), 50);
-    } else {
-      setTimeout(refreshAllBadges, 100);
-    }
-  });
-
-  setInterval(refreshAllBadges, 800);
+  document.addEventListener('change', () => setTimeout(syncRemarkBoxes, 100));
+  document.addEventListener('click', () => setTimeout(syncRemarkBoxes, 100));
+  setInterval(syncRemarkBoxes, 700);
 })();
 </script>
 </body>
