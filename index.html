@@ -778,162 +778,120 @@ setInterval(() => { if (curU && !isSaving) syncCloud(false); }, 15000);
 init();
  //remarks
 (function() {
-  const REM_KEY = "att_remarks_v3";
+  const REM_KEY = "att_card_remarks_v2";
   function getRems() { try { return JSON.parse(localStorage.getItem(REM_KEY) || "{}"); } catch(e) { return {}; } }
   function saveRems(obj) { localStorage.setItem(REM_KEY, JSON.stringify(obj)); }
 
-  function renderRemarkUI(cell, key, openInput) {
-    let wrap = cell.querySelector('.att-rem-wrap');
+  function renderCardRemark(hostEl, key, openInput) {
+    let wrap = hostEl.querySelector('.card-rem-box');
     if (!wrap) {
       wrap = document.createElement('div');
-      wrap.className = 'att-rem-wrap';
-      wrap.style.marginTop = '4px';
-      cell.appendChild(wrap);
+      wrap.className = 'card-rem-box';
+      wrap.style.cssText = 'margin-top:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;';
+      hostEl.appendChild(wrap);
     }
-    const savedText = getRems()[key] || "";
+    const saved = getRems()[key] || "";
 
     if (openInput) {
       wrap.innerHTML = '';
       const inp = document.createElement('input');
       inp.type = 'text';
-      inp.placeholder = 'Remark likhein...';
-      inp.value = savedText;
-      inp.style.cssText = 'width:115px;padding:3px 6px;font-size:11px;border:1px solid #f59e0b;border-radius:4px;background:#fffbeb;color:#000;';
+      inp.placeholder = 'Remark likhein (e.g. Gaon gaya, Chot lagi)...';
+      inp.value = saved;
+      inp.style.cssText = 'width:240px;max-width:75%;padding:5px 8px;font-size:12px;border:1px solid #f59e0b;border-radius:5px;background:#fffbeb;color:#000;';
 
-      const doneBtn = document.createElement('button');
-      doneBtn.type = 'button';
-      doneBtn.innerText = 'Done';
-      doneBtn.style.cssText = 'margin-left:4px;padding:3px 7px;font-size:11px;background:#16a34a;color:#fff;border:none;border-radius:4px;cursor:pointer;';
-
-      doneBtn.onclick = function(e) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.innerText = 'Done';
+      btn.style.cssText = 'padding:5px 12px;font-size:12px;background:#16a34a;color:#fff;border:none;border-radius:5px;cursor:pointer;font-weight:bold;';
+      btn.onclick = function(e) {
         e.stopPropagation();
         const all = getRems();
         all[key] = inp.value.trim();
         saveRems(all);
-        renderRemarkUI(cell, key, false);
+        renderCardRemark(hostEl, key, false);
       };
 
       wrap.appendChild(inp);
-      wrap.appendChild(doneBtn);
+      wrap.appendChild(btn);
       setTimeout(() => inp.focus(), 30);
     } else {
       wrap.innerHTML = '';
       const badge = document.createElement('span');
-      badge.style.cssText = 'font-size:11px;color:#b45309;background:#fef3c7;padding:2px 6px;border-radius:4px;display:inline-block;cursor:pointer;border:1px solid #fcd34d;';
-      badge.innerText = savedText ? `📝 ${savedText} ✏️` : '+ Remark ✏️';
+      badge.style.cssText = 'font-size:12px;color:#92400e;background:#fef3c7;padding:4px 10px;border-radius:5px;border:1px solid #f59e0b;cursor:pointer;display:inline-block;font-weight:500;';
+      badge.innerText = saved ? `📝 Remark: ${saved}  ✏️` : '📝 + Remark likhein ✏️';
       badge.onclick = function(e) {
         e.stopPropagation();
-        renderRemarkUI(cell, key, true);
+        renderCardRemark(hostEl, key, true);
       };
       wrap.appendChild(badge);
     }
   }
 
-  function findVisibleAttContainer() {
-    // Jo tab abhi screen par visible hai aur jisme Leave/Rest ke options hain
-    const tables = Array.from(document.querySelectorAll('table'));
-    for (const tbl of tables) {
-      if (tbl.offsetParent === null) continue; // Hidden tab ko skip karein
-      const txt = tbl.innerText || "";
-      const hasSelect = Array.from(tbl.querySelectorAll('select')).some(s => /leave|rest/i.test(s.innerText));
-      const hasButtons = /leave/i.test(txt) && /rest/i.test(txt);
-      if (hasSelect || hasButtons) return tbl.closest('div.card, div[id^="t-"]') || tbl.parentElement;
-    }
-    return null;
-  }
+  function scanCards(forceName) {
+    const dtInp = document.querySelector('input[type="date"]');
+    if (!dtInp || dtInp.offsetParent === null) return;
+    const dt = dtInp.value || "today";
 
-  function syncAttendanceRows() {
-    const box = findVisibleAttContainer();
-    if (!box) return;
-    const dtEl = box.querySelector('input[type="date"]') || document.querySelector('input[type="date"]');
-    const dt = dtEl ? dtEl.value : new Date().toISOString().slice(0, 10);
+    // Har "Remove Leave" ya "Remove Rest" button ke card ko pakdein
+    const activeBtns = Array.from(document.querySelectorAll('button')).filter(b =>
+      b.offsetParent !== null && /remove leave|remove rest/i.test(b.innerText)
+    );
 
-    box.querySelectorAll('tbody tr').forEach(row => {
-      const cells = row.querySelectorAll('td');
-      if (cells.length < 2) return;
-      const firstCell = cells[0];
-      const empName = (firstCell.innerText.split('\n')[0] || '').trim();
-      if (!empName) return;
-
-      const sel = row.querySelector('select');
-      const selVal = sel ? sel.value : "";
-      const isLeaveOrRest = /leave|rest|^l$|^r$/i.test(selVal) ||
-        Array.from(row.querySelectorAll('button')).some(b =>
-          !b.closest('.att-rem-wrap') &&
-          /leave|rest|^l$|^r$/i.test(b.innerText.trim()) &&
-          !b.classList.contains('bo')
-        );
-
-      const key = dt + "__" + empName;
-      const existing = firstCell.querySelector('.att-rem-wrap');
-
-      if (isLeaveOrRest) {
-        if (!existing) {
-          renderRemarkUI(firstCell, key, !getRems()[key]);
-        }
-      } else if (existing) {
-        existing.remove();
+    const activeCards = new Set();
+    activeBtns.forEach(btn => {
+      let card = btn.parentElement;
+      while (card && card !== document.body) {
+        if (/Leave mark hai|Rest mark hai|Month Salary tab se/i.test(card.innerText)) break;
+        card = card.parentElement;
       }
+      if (!card || card === document.body) card = btn.parentElement.parentElement;
+      if (!card || activeCards.has(card)) return;
+      activeCards.add(card);
+
+      const firstLine = (card.innerText.split('\n')[0] || '').trim();
+      const empName = firstLine.replace(/Leave.*|Rest.*|Present.*|Absent.*/i, '').trim() || firstLine;
+      const key = dt + "__" + empName;
+      const existing = card.querySelector('.card-rem-box');
+
+      if (!existing || forceName === empName) {
+        renderCardRemark(card, key, forceName === empName || !getRems()[key]);
+      }
+    });
+
+    // Jin cards par ab Leave/Rest nahi hai wahan se box hatayein
+    document.querySelectorAll('.card-rem-box').forEach(box => {
+      if (!activeCards.has(box.parentElement)) box.remove();
     });
   }
 
-  document.addEventListener('change', function(e) {
-    if (e.target && e.target.tagName === 'SELECT' && /leave|rest|^l$|^r$/i.test(e.target.value)) {
-      const row = e.target.closest('tr');
-      const box = findVisibleAttContainer();
-      if (row && box) {
-        setTimeout(() => {
-          const dt = (box.querySelector('input[type="date"]') || document.querySelector('input[type="date"]') || {}).value || "";
-          const cell = row.querySelector('td');
-          const empName = (cell.innerText.split('\n')[0] || '').trim();
-          renderRemarkUI(cell, dt + "__" + empName, true);
-        }, 60);
-      }
-    } else {
-      setTimeout(syncAttendanceRows, 80);
-    }
-  });
-
   document.addEventListener('click', function(e) {
     const btn = e.target.closest('button');
-    if (btn && !btn.closest('.att-rem-wrap') && /leave|rest|^l$|^r$/i.test(btn.innerText.trim())) {
-      const row = btn.closest('tr');
-      const box = findVisibleAttContainer();
-      if (row && box) {
-        setTimeout(() => {
-          const dt = (box.querySelector('input[type="date"]') || document.querySelector('input[type="date"]') || {}).value || "";
-          const cell = row.querySelector('td');
-          const empName = (cell.innerText.split('\n')[0] || '').trim();
-          renderRemarkUI(cell, dt + "__" + empName, true);
-        }, 60);
-      }
-    } else if (!e.target.closest('.att-rem-wrap')) {
-      setTimeout(syncAttendanceRows, 100);
+    if (!btn || btn.closest('.card-rem-box')) return;
+    if (/^leave$|^rest/i.test(btn.innerText.trim())) {
+      setTimeout(() => scanCards(null), 150);
+    } else {
+      setTimeout(() => scanCards(null), 150);
     }
   });
 
+  // Month Salary tab aur worker detail mein bhi remark dikhayein
   setInterval(function() {
-    syncAttendanceRows();
-    // Month Salary Modal mein bhi remarks dikhayein
-    const mod = document.querySelector('#ewMod .modal, .modal');
-    if (!mod || mod.offsetParent === null) return;
-    const titleEl = mod.querySelector('h3, h4');
-    if (!titleEl) return;
-    const titleTxt = titleEl.innerText || "";
+    scanCards(null);
     const rems = getRems();
-
-    mod.querySelectorAll('tr, li, div').forEach(el => {
-      if (el.dataset.remChecked || el.children.length > 3) return;
-      const txt = el.innerText || "";
-      const dateMatch = txt.match(/20\d{2}-\d{2}-\d{2}/);
-      if (dateMatch && /leave|rest|\bL\b|\bR\b/i.test(txt)) {
-        const dt = dateMatch[0];
-        const foundKey = Object.keys(rems).find(k => k.startsWith(dt + "__") && titleTxt.includes(k.split("__")[1]));
-        if (foundKey && rems[foundKey]) {
-          el.dataset.remChecked = "1";
+    document.querySelectorAll('#ewMod .modal tr, #ewMod .modal div, table tr').forEach(el => {
+      if (el.dataset.remDone || el.children.length > 6) return;
+      const t = el.innerText || "";
+      const m = t.match(/20\d{2}-\d{2}-\d{2}/);
+      if (m && /leave|rest/i.test(t)) {
+        const dt = m[0];
+        const modalTitle = (document.querySelector('#ewMod h3, #ewMod h4') || {}).innerText || "";
+        const matchKey = Object.keys(rems).find(k => k.startsWith(dt + "__") && (modalTitle.includes(k.split("__")[1]) || t.includes(k.split("__")[1])));
+        if (matchKey && rems[matchKey]) {
+          el.dataset.remDone = "1";
           const tag = document.createElement('span');
-          tag.style.cssText = 'margin-left:6px;font-size:11px;color:#b45309;background:#fef3c7;padding:1px 5px;border-radius:4px;';
-          tag.innerText = `📝 ${rems[foundKey]}`;
+          tag.style.cssText = 'margin-left:6px;font-size:11px;color:#92400e;background:#fef3c7;padding:1px 6px;border-radius:4px;border:1px solid #f59e0b;';
+          tag.innerText = `📝 ${rems[matchKey]}`;
           el.appendChild(tag);
         }
       }
